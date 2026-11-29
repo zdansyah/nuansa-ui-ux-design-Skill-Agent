@@ -62,7 +62,14 @@ Pick one option per row that fits the personality. Don't take the first option b
 | bold, energetic, youth | condensed/heavy display | Archivo, Bricolage Grotesque, Anton (headings only) |
 | institutional, trustworthy | humanist sans, conservative scale | Source Sans 3, Public Sans, Noto Sans |
 
-**Color strategy**
+Whatever the direction: **at most 2 families** (display + text, or one for everything; a
+mono only for code/numbers), one type scale of 6–8 steps, 2–3 weights
+(`visual-fundamentals.md` §5).
+
+**Color strategy** — every strategy still follows 60-30-10: neutrals (or the canvas
+color) dominate, the strong accent stays around 10% of the screen (actions, active
+states, one highlight). "Brand-saturated" and "Duotone" move the 30% into brand color,
+never the whole page.
 | Strategy | Feels | Notes |
 |---|---|---|
 | Neutral + one accent | calm, modern, flexible | the safe default; choose an accent that isn't the usual blue/violet |

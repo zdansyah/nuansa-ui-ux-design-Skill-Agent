@@ -13,6 +13,7 @@ Rules that apply to all components:
 
 ## Contents
 - Button
+- Action pair (two buttons side by side)
 - Form field (input, select, textarea, checkbox, switch)
 - Card
 - Page header
@@ -27,6 +28,7 @@ Rules that apply to all components:
 - Navigation (public header)
 - Modern patterns (from current dashboard/app styles)
   - Segmented control & filter chips
+  - Horizontal scroller edges (chips, tabs, categories)
   - Circular icon button
   - KPI / big-number stat
   - Avatar stack
@@ -82,6 +84,65 @@ Sizes: default (40px) and `sm` (32px). Optional icon left; icon-only needs `aria
 Guidance: button labels are verbs ("Simpan", "Tambah pengguna"), not "OK"/"Submit". In a
 button group, the primary is on the right on desktop; on mobile, stack full-width with the
 primary first.
+
+### Button polish rules (apply to every button, chip and tab)
+
+- **Breathing room.** The label (icon + text) sits at least ~25% of the control height
+  from each side edge: ≥ 10px on a 40px button, ≥ 12px on a pill. A label that nearly
+  touches the border is the #1 sign of an untidy UI.
+- **One line, always.** `white-space: nowrap`. If the label doesn't fit, shorten it,
+  give the button more room, or switch to an icon button. Never shrink the font or the
+  padding below the token to make it fit, and never let it wrap to two lines.
+- **Same family.** Buttons that sit together share height, radius, font size and
+  weight; they differ only in emphasis (fill vs outline vs ghost). Don't put a gradient
+  pill next to a tinted rounded-rectangle.
+- **Icon + text**: icon 16–18px, `gap: var(--space-2)`, icon on the left, centered on the
+  text's first line. Don't add an icon to only one of two neighbouring buttons unless the
+  other is the primary text action.
+
+## Action pair (two buttons side by side)
+
+Card footers ("Keranjang" + "Beli"), dialogs ("Batal" + "Simpan"), sticky bars. Rules:
+
+- One primary, one secondary (outline or soft). Same height, same radius, same font.
+- Equal widths (`flex: 1 1 0`) — or the secondary is a square icon button and the
+  primary fills the rest. Never two text buttons of random widths.
+- The pair sits at the **bottom** of the card (`margin-top: auto` in a flex column), so
+  buttons line up across a row of cards even when titles are 1 vs 2 lines.
+- Keep `--space-3` between the last content line (price, meta) and the buttons.
+- **Narrow cards** (2-column product grid on phones, ~150–200px wide): two text buttons
+  don't fit. The secondary collapses to an icon button that keeps its name for screen
+  readers; the primary keeps its label. Use a container query so it adapts to the
+  card's width, not the viewport.
+- In a listing, ask if the card needs buttons at all: often the whole card links to the
+  detail page and only one icon action (add to cart, favourite) remains. "Beli sekarang"
+  + "Tambah ke keranjang" belong on the product page's sticky bar.
+
+```html
+<article class="card card--actions">
+  …image, name, price…
+  <div class="actions">
+    <button class="btn btn--secondary" type="button" aria-label="Tambah ke keranjang">
+      <svg class="icon" aria-hidden="true">…</svg><span class="btn__label">Keranjang</span>
+    </button>
+    <button class="btn btn--primary" type="button">Beli</button>
+  </div>
+</article>
+```
+```css
+.actions { display: flex; gap: var(--space-2); }
+.actions > .btn { flex: 1 1 0; min-width: 0; }
+.actions > .icon-btn, .actions > .btn--icon { flex: none; }
+.card--actions { display: flex; flex-direction: column; container-type: inline-size; }
+.card--actions > .actions { margin-top: auto; padding-top: var(--space-3); }
+@container (max-width: 259px) {        /* two text buttons need ~260px */
+  .actions > .btn--secondary:has(.icon) { flex: none; width: var(--control-height); padding: 0; }
+  .actions > .btn--secondary:has(.icon) .btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+```
+The `aria-label` must contain the visible word ("Tambah ke **keranjang**") so voice
+control users can say what they see. In a dialog, the pair is right-aligned on desktop
+(secondary left, primary right) and stacks full-width on phones with the primary on top.
 
 ## Form field
 
@@ -286,7 +347,8 @@ on outside click, Esc and item selection. Must flip/stay within the viewport on 
 
 Underline style: inactive `--color-text-muted`, active `--color-text` + 2px primary
 underline. Horizontally scrollable on mobile (`overflow-x: auto; scrollbar-width: none`)
-instead of wrapping into multiple rows.
+instead of wrapping into multiple rows, with the scroller edge rules (active tab always in
+view, snap, fade) from "Horizontal scroller edges".
 
 ## Pagination
 
@@ -331,7 +393,7 @@ Active = ink fill (or accent), inactive = outline or soft fill. Scrolls horizont
 </div>
 ```
 ```css
-.chips { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chips { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; } /* + edge rules below */
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; height: 36px; padding: 0 var(--space-4); border-radius: var(--radius-full); border: 1px solid var(--color-border-strong);
   background: transparent; color: var(--color-text); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; white-space: nowrap; }
@@ -340,6 +402,47 @@ Active = ink fill (or accent), inactive = outline or soft fill. Scrolls horizont
 .chip .count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: var(--space-2); border-radius: var(--radius-full); background: var(--color-surface-muted); font-size: var(--text-xs); }
 ```
 Keep these wired to the same query params / handlers the old filter used.
+
+### Horizontal scroller edges (chips, tabs, categories)
+
+A row that scrolls sideways must still look finished at both ends and at every scroll
+position. The usual failures: the selected chip is half off-screen, the first chip glues
+to the screen edge, items stop half-cut with a hard edge, focus rings are sliced off.
+
+- **Selected item always fully visible** — on load, when the selection changes, and when
+  an item gets keyboard focus (`assets/ui-scroll.js` does this; it respects
+  `scroll-padding-inline`).
+- **Snap** (`scroll-snap-type: x proximity` + `scroll-snap-align: start`) so scrolling
+  comes to rest on an item boundary instead of mid-chip.
+- **Fade only where content hides**: a mask gradient on the side that has more content,
+  none at rest on the start side. `ui-scroll.js` sets `data-overflow="start end"`.
+- **Ends breathe**: at rest the first item starts on the page gutter. For a full-bleed
+  row on phones, pull the row out with negative margin and put the gutter back as
+  padding, so it scrolls to the screen edge but rests aligned with the content.
+- **Room for focus rings**: `overflow-x: auto` clips vertically too, so give the row
+  `padding: 4px; margin: -4px`.
+- Peek: at rest, the next item should be partly visible (or faded) so the row reads as
+  scrollable. If everything fits on desktop, there's no fade and no scrolling.
+
+```html
+<div class="chips chips--bleed" role="tablist" aria-label="Kategori">…</div>
+<script src="ui-scroll.js"></script>
+```
+```css
+.chips { --fade: 24px; display: flex; gap: var(--space-2); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  scroll-snap-type: x proximity; scroll-padding-inline: var(--fade); padding: 4px; margin: -4px;
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent); }
+.chips::-webkit-scrollbar { display: none; }
+.chips > * { scroll-snap-align: start; }
+.chips[data-overflow~="start"] { --fade-start: var(--fade); }
+.chips[data-overflow~="end"] { --fade-end: var(--fade); }
+@media (max-width: 767px) { .chips--bleed { --fade: var(--space-4); margin-inline: calc(-1 * var(--space-4)); padding-inline: var(--space-4); } }
+```
+(Add `-webkit-mask-image` with the same value for older Safari, and flip the gradient to
+`to left` under `[dir="rtl"]`.) Don't mask a segmented control that has its own tray
+background — the tray would fade too; snap alone is enough there. Tabs follow the same
+rules. `responsive_check.js` flags a cut-off selected item, a first item on the screen
+edge, a row with neither snap nor fade, and clipped focus rings.
 
 ### Circular icon button
 

@@ -53,6 +53,17 @@ those are optional styles. Clean structure with little text is not optional.
   content and footer share one container and grid, edges line up exactly, and each
   relationship (inside a group, between groups, between sections) always uses the same
   gap. See `references/layout-system.md`.
+- **The five visual fundamentals are non-negotiable.** Spacing on a 4/8 scale and a
+  grid; generous whitespace; clear hierarchy (one primary action, headings that step
+  down); color 60-30-10 (neutral-dominant, one accent); 1–2 font families with one type
+  scale and 2–3 weights. They hold in every direction and are measured by
+  `responsive_check.js`. See `references/visual-fundamentals.md`.
+- **Small parts decide "rapi".** Users judge tidiness by the details: a button label
+  touching its border, two neighbouring buttons of different heights, a selected chip
+  half off-screen. Every control has breathing room and one line of text; button pairs
+  share height and sit on the card's bottom edge; scrolling rows rest on the gutter, snap,
+  fade at the hidden side and keep the selection in view. See `references/components.md`
+  (Button polish rules, Action pair, Horizontal scroller edges).
 - **Mobile is a layout, not an afterthought.** Design for the narrowest screen first,
   then let the layout expand. Nothing should overflow horizontally, overlap, or require
   pinch-zoom at 360px.
@@ -186,7 +197,10 @@ remove, whether dark mode is wanted. Otherwise pick sensible defaults and state 
    circular icon buttons, big-number stats, avatar stack, switch, progress, chart legend,
    grid↔list toggle, search pill, status card. Give every component its full state set
    (hover, focus, active, selected, disabled, loading, error, empty) and make it survive
-   long text and big numbers (`references/states-and-edge-cases.md`).
+   long text and big numbers (`references/states-and-edge-cases.md`). Apply the button
+   polish rules, the action-pair pattern for buttons side by side, and the scroller edge
+   rules for any chip/tab/category row (`assets/ui-scroll.js` handles the selected-item
+   reveal and edge fade).
    In component frameworks, make these real components with props/variants. In
    server-rendered or plain HTML projects, make them CSS classes (e.g. `.btn`,
    `.btn--primary`) plus partials/includes where the templating supports it.
@@ -218,8 +232,9 @@ remove, whether dark mode is wanted. Otherwise pick sensible defaults and state 
 
 ### Phase 4 — Redesign layouts and pages
 
-1. **Layouts first.** Read `references/layout-system.md` (grid, alignment lines, split
-   header formula, spacing rhythm, card anatomy). Public site: header/nav, footer,
+1. **Layouts first.** Read `references/visual-fundamentals.md` (4/8 spacing, whitespace,
+   hierarchy, 60-30-10 color, 1–2 fonts) and `references/layout-system.md` (grid,
+   alignment lines, split header formula, spacing rhythm, card anatomy). Public site: header/nav, footer,
    content container, using the same container for header and content. Landing or
    product pages: follow the section formula and hero/feature patterns in
    `references/landing-page.md`. Admin panel:
@@ -256,8 +271,14 @@ remove, whether dark mode is wanted. Otherwise pick sensible defaults and state 
    (run with `--help` for options). It screenshots each page at mobile (375), tablet
    (768), laptop (1280) and desktop (1440) widths and reports horizontal overflow,
    elements wider than the viewport, overlapping interactive elements, clipped text,
-   small touch targets, near-miss alignments (edges 2–6px off a shared line) and the text
-   budget, and malformed number formatting. Once per page it also runs a WCAG 2.2 audit with axe-core (if installed) and a
+   small touch targets, cramped controls (labels touching the edge or wrapping), buttons
+   side by side with different heights, horizontal scrollers with a cut-off selected
+   item / edge-glued first item / no snap or fade / clipped focus rings, design
+   discipline (> 2 font families, > 8 font sizes, > 4 weights, spacing off the 4px scale,
+   strong accent over ~25% of the first screen or > 2 accent hues, > 2 competing primary
+   buttons, headings out of order), near-miss
+   alignments (edges 2–6px off a shared line), the text budget, and malformed number
+   formatting. Once per page it also runs a WCAG 2.2 audit with axe-core (if installed) and a
    performance pass (LCP, CLS, blocking time, image and font problems; add `--slow` for a
    mid-range phone on 4G). Add `--stress` to re-check every page with doubled text, long
    unbroken words and huge numbers. Fix every finding, then re-run until clean. Look at the
@@ -365,6 +386,7 @@ unchanged Nuansa page, it isn't done.
 - `references/components.md` — specs and markup patterns for every core component, including responsive tables. Read in Phase 3.
 - `references/admin-panel.md` — admin/dashboard layout, menu grouping, bento dashboards, tables, filters, forms. Read when an admin panel or dashboard is in scope.
 - `references/style-presets.md` — 7 visual directions (Clean Pro, Soft Bento, Mono + Accent, Status Pastel, Editorial Neutral, Soft Glass, Pastel Blocks) with token overrides, how to extract a style spec from reference images or URLs, dated patterns to avoid. Read in Phase 2.
+- `references/visual-fundamentals.md` — the five rules designers teach first, with numbers and checker mapping: grid + 4/8 spacing, whitespace, visual hierarchy, color 60-30-10, 1–2 font families / one type scale; fixing order; UX before UI. Read in Phase 2 (audit) and Phase 4.
 - `references/layout-system.md` — the rules behind a tidy layout: grid, alignment lines, split header, spacing rhythm, card anatomy, dashboard grids, numbers, responsive collapse. Read in Phase 4.
 - `references/landing-page.md` — product/landing page formula: navbar, hero variants, stat strip, steps, bento features with live mini-demos, pricing/transparency, CTA band, footer, typography/color recipes, Indonesian copywriting. Read for public/marketing pages.
 - `references/mobile-app.md` — safe areas, thumb zone, app bar, bottom nav, sheets, onboarding. Read when mobile/app-like UI is in scope.
@@ -379,11 +401,12 @@ unchanged Nuansa page, it isn't done.
 - `references/content-clarity.md` — the "less text" rules: text budgets, turning sentences into structure, the 1-1-1 card rule, one screen one job, microcopy lengths, Indonesian before/after rewrites, color as information. Read in Phase 2 and Phase 4.
 - `references/native-ui.md` — map of every native popup/control to its replacement, setup, validation customization, unsaved-changes guard, what must stay native. Read in Phase 3.
 - `assets/ui-feedback.js` + `assets/ui-feedback.css` — drop-in, dependency-free toast/confirm/prompt/alert, `data-confirm`, automatic inline validation (no browser bubbles), unsaved-changes guard, tooltips.
+- `assets/ui-scroll.js` — tidy horizontal scrollers (chips, tabs, `.seg`, `[data-scroller]`): keeps the selected item fully in view on load/change/focus and sets `data-overflow` for edge fades.
 - `assets/ui-controls.css` — restyles native checkbox/radio/switch, select, file input, range, date, number, scrollbars, autofill and focus ring to match the tokens.
 - `assets/theme.js` + `assets/theme.css` — runtime theme engine: custom brand color with auto-derived hover/soft/contrast-safe text, color styles (solid, pastel, tonal/senada, duo with second color, mono/hitam-putih), light/dark/system, sharp/soft/round, density; ready-made "Tampilan" picker panel (both example pages include it).
 - `scripts/find_native_dialogs.py` — locate `alert/confirm/prompt` calls; `--all` also lists beforeunload, window.open, title tooltips and unstyled native controls.
 - `scripts/style_audit.py` — measure styling fragmentation (hard-coded colors, font sizes, inline styles, `!important`).
-- `scripts/responsive_check.js` — Playwright screenshots at 4 widths + overflow/overlap/clipping/touch-target/near-miss-alignment/text-budget/number-format/native-dialog detection, WCAG audit (axe-core, smallest + largest width), performance metrics (`--slow`), and stress test (`--stress`).
+- `scripts/responsive_check.js` — Playwright screenshots at 4 widths + overflow/overlap/clipping/touch-target/cramped-control/uneven-button-row/scroller-edge/design-discipline (fonts, sizes, weights, 4px spacing, 60-30-10 color, competing primaries, heading order)/near-miss-alignment/text-budget/number-format/native-dialog detection, WCAG audit (axe-core, smallest + largest width), performance metrics (`--slow`), and stress test (`--stress`).
 - `scripts/before_after.js` — client-ready before/after report (side-by-side screenshots per page and width, issue counts, notes).
 - `scripts/make_styleguide.py` — living style guide page generated from tokens + component CSS.
 - `scripts/extract_colors.py` — palette from a logo or reference image: dominant colors with shares, suggested primary/secondary/ink/canvas, contrast notes, CSS tokens and a `Theme.apply()` line.

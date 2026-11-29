@@ -39,6 +39,7 @@ nuansa-ui-ux-design/
 │   ├── components.md            # Button, form, card, table responsif, modal, toast, chip pill, stat, dll.
 │   ├── admin-panel.md           # Layout sidebar/topbar, grup menu, dashboard bento, tabel, filter
 │   ├── style-presets.md         # 7 gaya: Clean Pro, Soft Bento, Mono + Accent, Status Pastel, Editorial Neutral, Soft Glass, Pastel Blocks
+│   ├── visual-fundamentals.md   # 5 dasar desain: grid + kelipatan 4/8, whitespace, hierarki, warna 60-30-10, maks 2 font
 │   ├── layout-system.md         # Logika tata letak rapi: grid, garis sejajar, split header, ritme spacing, anatomi kartu
 │   ├── landing-page.md          # Formula landing page: hero, stat strip, langkah, bento fitur + mini-demo, CTA, copywriting
 │   ├── mobile-app.md            # Bottom nav, app bar, bottom sheet, onboarding, safe area
@@ -50,11 +51,12 @@ nuansa-ui-ux-design/
 │   ├── ui-feedback.js / .css    # Pengganti semua popup bawaan: alert/confirm/prompt, balon validasi, "Leave site?", tooltip
 │   ├── charts.js                # Grafik bar & area tanpa library: satu data disorot, tooltip, aksesibel
 │   ├── ui-controls.css          # Checkbox, radio, select, file input, scrollbar, autofill ikut design system
+│   ├── ui-scroll.js             # Baris chip/tab yang di-scroll: chip aktif selalu kelihatan, fade di sisi yang tersembunyi
 │   └── theme.js / .css          # Engine tema runtime + panel pemilih warna (Theme.apply, Theme.mountPicker)
 ├── scripts/
 │   ├── find_native_dialogs.py   # Cari semua alert/confirm/prompt di project
 │   ├── style_audit.py           # Ukur kekacauan styling (warna, font-size, inline style, !important)
-│   ├── responsive_check.js      # Screenshot 4 ukuran + overflow/tabrakan/meleset/kebanyakan teks + aksesibilitas (axe) + performa + stress test
+│   ├── responsive_check.js      # Screenshot 4 ukuran + overflow/tabrakan/meleset/kebanyakan teks + disiplin desain (font, spacing, 60-30-10, hierarki) + aksesibilitas (axe) + performa + stress test
 │   ├── extract_colors.py        # Ambil palet warna dari logo / gambar referensi
 │   ├── extract_design.js        # Pelajari design system web referensi dari URL-nya
 │   ├── before_after.js          # Laporan sebelum/sesudah untuk klien (screenshot berdampingan + skor)
@@ -96,6 +98,13 @@ web bisa diganti".
   yang belum disimpan, tooltip custom, dan kontrol form yang ikut gaya desain. Cek dengan `find_native_dialogs.py --all`.
 - **Belajar dari web referensi**: `extract_design.js --url https://...` mengukur font, skala tipografi, palet, radius, tombol, urutan section, dan grid.
 - **Tata letak rapi yang terukur**: aturan grid dan garis sejajar, plus deteksi elemen yang meleset 2–6px dari garis sejajarnya.
+- **5 dasar desain yang diukur, bukan cuma ditulis**: spacing kelipatan 4/8, whitespace, hierarki visual
+  (satu tombol utama, judul bertingkat), warna 60-30-10, dan maksimal 2 font dengan satu skala ukuran.
+  `responsive_check.js` melaporkan misalnya "6 font family", "aksen menutupi 76% layar", atau
+  "4 tombol utama bersaing", lengkap dengan contoh elemennya.
+- **Detail kecil ikut rapi**: label tombol tidak mepet ke border, tombol berdampingan sama tinggi, pasangan
+  "Keranjang + Beli" di kartu sempit otomatis jadi ikon + tombol utama, baris chip yang di-scroll tidak
+  kepotong di pinggir dan chip aktif selalu kelihatan. Semuanya dicek otomatis oleh `responsive_check.js`.
 - **Verifikasi otomatis**: cek overflow, elemen bertabrakan, teks terpotong, touch target kecil di 375/768/1280/1440px.
 
 ## Uji cepat script

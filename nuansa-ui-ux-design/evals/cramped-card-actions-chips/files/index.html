@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko Digital</title>
+<style>
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #f6f7fb; color: #1f2937; }
+  header { padding: 16px; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  .filters { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filter { flex: none; padding: 10px 18px; border-radius: 999px; border: 1px solid #e5e7eb; background: #fff; color: #4b5563; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .filter.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 16px; }
+  @media (min-width: 768px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+  .product { background: #fff; border-radius: 14px; padding: 10px; box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+  .product img, .thumb { width: 100%; aspect-ratio: 1; border-radius: 10px; background: #e0e7ff; display: block; }
+  .product h3 { font-size: 14px; margin: 8px 0 2px; }
+  .price { color: #2563eb; font-weight: 700; font-size: 15px; margin: 0 0 6px; }
+  .buttons { display: flex; gap: 6px; }
+  .btn-cart { display: inline-flex; align-items: center; gap: 4px; padding: 6px 4px; border-radius: 12px; border: 1.5px solid #93c5fd; background: #eff6ff; color: #2563eb; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .btn-buy { display: inline-flex; align-items: center; gap: 6px; flex: 1; justify-content: center; padding: 10px 14px; border-radius: 999px; border: 0; background: linear-gradient(135deg, #60a5fa, #2563eb); color: #fff; font-size: 14px; font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Produk digital</h1>
+  <div class="filters" id="filters">
+    <button class="filter" data-cat="all">Semua</button>
+    <button class="filter" data-cat="general">General</button>
+    <button class="filter" data-cat="music">Music</button>
+    <button class="filter" data-cat="stream">Stream</button>
+    <button class="filter" data-cat="tools">Tools</button>
+    <button class="filter" data-cat="work">Work</button>
+    <button class="filter" data-cat="game">Game</button>
+    <button class="filter active" data-cat="edu">Edukasi</button>
+  </div>
+</header>
+<main class="grid" id="grid"></main>
+<script>
+  const products = [
+    { name: 'Spotify Premium 1 Bulan', cat: 'music', price: 10000 },
+    { name: 'Netflix Sharing 1 Bulan', cat: 'stream', price: 25000 },
+    { name: 'Canva Pro 1 Tahun', cat: 'tools', price: 35000 },
+    { name: 'Microsoft 365 Family', cat: 'work', price: 50000 },
+    { name: 'Duolingo Super', cat: 'edu', price: 15000 },
+    { name: 'YouTube Premium', cat: 'stream', price: 12000 },
+  ];
+  const rupiah = (n) => 'Rp' + n.toLocaleString('id-ID');
+  function render(cat) {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    products.filter((p) => cat === 'all' || p.cat === cat).forEach((p) => {
+      const el = document.createElement('article');
+      el.className = 'product';
+      el.innerHTML = `<div class="thumb"></div><h3></h3><p class="price"></p>
+        <div class="buttons">
+          <button class="btn-cart"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.5 11h11L21 8H7"/></svg>Keranjang</button>
+          <button class="btn-buy"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Beli</button>
+        </div>`;
+      el.querySelector('h3').textContent = p.name;
+      el.querySelector('.price').textContent = 'Mulai ' + rupiah(p.price);
+      el.querySelector('.btn-cart').addEventListener('click', () => { cart.push(p); document.title = `Toko Digital (${cart.length})`; });
+      el.querySelector('.btn-buy').addEventListener('click', () => { location.hash = 'checkout-' + encodeURIComponent(p.name); });
+      grid.appendChild(el);
+    });
+  }
+  const cart = [];
+  document.querySelectorAll('.filter').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.filter').forEach((x) => x.classList.toggle('active', x === b));
+    render(b.dataset.cat);
+  }));
+  render('edu');
+</script>
+</body>
+</html>

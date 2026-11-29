@@ -64,9 +64,12 @@ as an accordion (5–8 questions).
 
 - **Product card**: image (1:1 or 4:5, same ratio everywhere, rounded) · name (2 lines
   max, truncated) · price (bold, strike-through original + discount badge if on sale) ·
-  rating ★ 4,8 (120) · optional "Terjual 1rb+". No description on the card.
+  rating ★ 4,8 (120) · optional "Terjual 1rb+". No description on the card. Prefer the
+  whole card as a link; if it needs buttons, follow `components.md` → Action pair (pinned to
+  the bottom, equal height; on 2-column phone grids the cart becomes an icon button).
 - **Listing**: 2 columns on mobile, 4–5 on desktop; filter + sort bar sticky; filters in a
-  bottom sheet on mobile; active filters as removable chips; infinite scroll or "Muat lagi".
+  bottom sheet on mobile; active filters as removable chips; category chips follow the
+  scroller edge rules (selected chip always visible); infinite scroll or "Muat lagi".
 - **Product page**: gallery (swipe on mobile, thumbnails on desktop) · name · price ·
   variant chips (size/color, disabled when out of stock) · quantity stepper · **sticky
   bottom bar on mobile** with price + "Tambah ke keranjang" + "Beli sekarang" · trust row

@@ -30,14 +30,15 @@ Record findings as `page — problem — fix`, not as a wall of ticks.
 - [ ] Are there nested cards inside cards inside cards? (Flatten.)
 
 ### Spacing & alignment
-- [ ] Are spacing values from one scale, or a mix of 5px/7px/13px/15px?
+- [ ] Are spacing values from one scale, or a mix of 5px/7px/13px/15px? (`responsive_check.js` lists every off-scale value.)
 - [ ] Do left edges of headings, text, inputs and buttons line up?
 - [ ] Is spacing *between* groups larger than spacing *within* groups?
 - [ ] Are buttons in a row equal height and vertically centered with adjacent inputs?
 - [ ] Is padding consistent across cards/sections of the same type?
 
 ### Typography
-- [ ] How many distinct font sizes/weights/families are used? (Target: ≤ 6 sizes, ≤ 3 weights, 1–2 families.)
+- [ ] How many distinct font sizes/weights/families are used? (Target: 6–8 sizes, 2–3 weights, 1–2 families; buttons/inputs inherit the font.)
+- [ ] Do headings step down in size (h1 > h2 > h3) and is there one primary action per view?
 - [ ] Is body text ≥ 16px on public pages (≥ 14px in dense admin tables)?
 - [ ] Line length ≤ ~75 characters for paragraphs? Line-height 1.5–1.7 for body?
 - [ ] ALL CAPS, underline, or italic used for emphasis in many places? (Reduce.)
@@ -45,6 +46,7 @@ Record findings as `page — problem — fix`, not as a wall of ticks.
 ### Color & contrast
 - [ ] How many distinct colors appear? Are near-duplicates (`#3b82f6` vs `#3a7bd5`) present?
 - [ ] Is there one primary accent, used consistently for primary actions and links?
+- [ ] 60-30-10: neutrals dominate, the strong accent covers ~10% of the screen (not every card/section in its own color)?
 - [ ] Are semantic colors (success/warning/danger) used only for their meaning?
 - [ ] Body text contrast ≥ 4.5:1, large text/UI ≥ 3:1?
 - [ ] Is color the only signal for status? (Add text/icon.)
@@ -106,6 +108,13 @@ Do not report done until each is true or explicitly called out as unverified.
 - [ ] 768px: layout adapts sensibly (not just a stretched mobile or squeezed desktop).
 - [ ] 1280px & 1440px: content not over-stretched; max-width respected.
 - [ ] No overlapping or clipped elements at any width.
+- [ ] Visual fundamentals clean in `responsive_check.js` (fonts, sizes, weights, 4px spacing, 60-30-10, competing primaries, heading order) — or each exception explained.
+- [ ] No cramped controls: every button/chip label has breathing room and stays on one line;
+      buttons side by side share one height (`responsive_check.js` → cramped / uneven).
+- [ ] Card action pairs are equal width (or icon + primary), pinned to the card bottom, and
+      collapse to icon + primary in narrow cards.
+- [ ] Horizontal chip/tab rows: selected item fully visible, first item on the gutter, snap or
+      edge fade, focus rings not clipped (`responsive_check.js` → scroller).
 
 **Behavior**
 - [ ] `find_native_dialogs.py` reports 0 in app code.

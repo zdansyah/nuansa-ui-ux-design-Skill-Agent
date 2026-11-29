@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: cramped-card-actions-chips
+expected_outcome: |
+  The product card buttons and the category chip row are tidied: one control height, labels with breathing room, the cart button collapses to an icon button in narrow cards, the chip row keeps the selected chip in view with snap/fade and gutter-aligned ends, and filtering, cart and buy still work.
+context:
+  scaffold_script: place-files.sh

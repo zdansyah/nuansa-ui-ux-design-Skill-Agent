@@ -96,7 +96,8 @@ def render(tokens, dark, links, title):
     others = "".join(f"<tr><td><code>{e(n)}</code></td><td><code>{e(v)}</code></td></tr>" for n, v in g["other"])
     link_tags = "\n".join(f'<link rel="stylesheet" href="{e(h)}">' for h in links)
     toggle = '<button class="sg-toggle" type="button" onclick="var d=document.documentElement;d.dataset.theme=d.dataset.theme===\'dark\'?\'light\':\'dark\'">Terang / Gelap</button>' if dark else ""
-    section = lambda t, body, cls="": f'<section class="sg-section"><h2>{t}</h2><div class="{cls}">{body}</div></section>' if body else ""
+    # Font and type-scale samples show every size on purpose: exempt them from responsive_check's design-discipline check.
+    section = lambda t, body, cls="", exempt=False: f'<section class="sg-section"{" data-no-design-check" if exempt else ""}><h2>{t}</h2><div class="{cls}">{body}</div></section>' if body else ""
     return f"""<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
@@ -123,8 +124,8 @@ def render(tokens, dark, links, title):
 <body><main class="sg">
 <header><div><p class="sg-muted" style="margin:0">Style guide · {len(tokens)} token</p><h1>{e(title)}</h1></div>{toggle}</header>
 {section("Warna", colors, "sg-grid")}
-{section("Font", fonts)}
-{section("Skala ukuran teks", sizes)}
+{section("Font", fonts, exempt=True)}
+{section("Skala ukuran teks", sizes, exempt=True)}
 {section("Spacing", spaces)}
 {section("Radius", radii, "sg-grid")}
 {section("Shadow", shadows, "sg-grid")}
