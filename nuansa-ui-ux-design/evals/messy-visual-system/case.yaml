@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: messy-visual-system
+expected_outcome: |
+  The page is rebuilt on one visual system: at most 2 font families, one type scale, spacing on the 4px scale, a neutral-dominant palette with one accent (60-30-10), a single primary call to action in the hero with clear heading hierarchy, and the cart and links still work.
+context:
+  scaffold_script: place-files.sh

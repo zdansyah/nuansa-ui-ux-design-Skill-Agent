@@ -18,6 +18,7 @@
  *   --storage <file>     Playwright storageState JSON (logged-in session).
  *   --no-full-page       Viewport-only screenshots.
  *   --no-text            Report the text budget as info only (for content-heavy pages).
+ *   --no-design          Report the design-discipline checks as info only.
  *   --no-a11y            Skip the axe-core accessibility audit.
  *   --no-perf            Skip performance metrics.
  *   --slow               Throttle CPU/network for the performance pass.
@@ -30,6 +31,11 @@
  *   - touch targets smaller than 32px on widths <= 480
  *   - cramped controls: a button/chip label closer than ~25% of the control height to its edge, or
  *     wrapping to two lines; side-by-side controls with different heights
+ *   - design discipline: > 2 font families (mono for code/numbers exempt), > 8 font sizes, > 4 weights,
+ *     padding/margin/gap values off the 4px scale, strong accent color over ~25% of the first
+ *     screen or > 2 competing accent hues (60-30-10), > 2 different filled/primary buttons in the
+ *     first screen, headings that don't step down in size or an h1 barely bigger than body text.
+ *     Opt out per element with [data-no-design-check]; --no-design reports them as info only.
  *   - horizontal scrollers (chips, tabs, categories): selected item cut off or hidden, first item
  *     touching the screen edge, no scroll-snap and no edge fade, focus rings clipped by the scroll box
  *   - near-miss alignment on widths >= 1024 (edges 2–6px off a shared alignment line)
@@ -65,7 +71,7 @@ try {
 }
 
 function parseArgs(argv) {
-  const a = { paths: [], widths: [375, 768, 1280, 1440], height: 900, out: 'responsive-report', wait: 500, cookies: [], fullPage: true, text: true, a11y: true, perf: true, slow: false, stress: false };
+  const a = { paths: [], widths: [375, 768, 1280, 1440], height: 900, out: 'responsive-report', wait: 500, cookies: [], fullPage: true, text: true, design: true, a11y: true, perf: true, slow: false, stress: false };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const next = () => argv[++i];
@@ -79,6 +85,7 @@ function parseArgs(argv) {
     else if (k === '--storage') a.storage = next();
     else if (k === '--no-full-page') a.fullPage = false;
     else if (k === '--no-text') a.text = false;
+    else if (k === '--no-design') a.design = false;
     else if (k === '--no-a11y') a.a11y = false;
     else if (k === '--no-perf') a.perf = false;
     else if (k === '--slow') a.slow = true;
@@ -342,6 +349,153 @@ function inspect() {
     if (padY < 2 && flushY) problems.push('items sit flush with the scroll box — focus rings/shadows get clipped; add padding-block: 4px (with margin-block: -4px)');
     if (problems.length) out.scrollers.push({ el: name, problems });
   }
+  // 4) Design discipline: font families, font sizes, weights, spacing scale, color proportions
+  //    (60-30-10), competing primary buttons and heading order. Opt out per element with
+  //    [data-no-design-check] (e.g. an embedded third-party widget or a deliberate art piece).
+  const skipDesign = (el) => el.closest('[data-no-design-check], svg, pre, code, kbd, samp, [aria-hidden="true"]');
+  const textEls = all.filter((el) => {
+    if (skipDesign(el) || !visible(el)) return false;
+    if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(el.tagName)) return true;
+    return [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+  });
+  const fam = (cs) => cs.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '').toLowerCase();
+  const isIconFont = (f) => /awesome|icon|material symbols|glyph|feather|remix/.test(f);
+  const isMono = (f) => /mono|courier|consolas|menlo|monaco/.test(f);
+  const families = new Map(), sizes = new Map(), weights = new Map();
+  for (const el of textEls) {
+    const cs = getComputedStyle(el);
+    const f = fam(cs);
+    if (!isIconFont(f)) { if (!families.has(f)) families.set(f, { n: 0, el: describe(el) }); families.get(f).n++; }
+    const px = Math.round(parseFloat(cs.fontSize));
+    if (px >= 8) sizes.set(px, (sizes.get(px) || 0) + 1);
+    const w = Math.round(Number(cs.fontWeight) / 100) * 100 || 400;
+    weights.set(w, (weights.get(w) || 0) + 1);
+  }
+  const textFamilies = [...families.entries()].filter(([f]) => !isMono(f));
+  out.design = {
+    families: [...families.entries()].map(([f, v]) => ({ family: f, uses: v.n, el: v.el })).sort((a, b) => b.uses - a.uses),
+    sizes: [...sizes.entries()].sort((a, b) => a[0] - b[0]).map(([px, n]) => ({ px, n })),
+    weights: [...weights.keys()].sort((a, b) => a - b),
+    issues: [],
+  };
+  if (textFamilies.length > 2) {
+    out.design.issues.push(`${textFamilies.length} font families (${textFamilies.map(([f, v]) => `${f}×${v.n}`).join(', ')}) — use at most 2 (headings + body), plus a mono only for code/numbers; check buttons/inputs inherit the font (font: inherit)`);
+  }
+  if (sizes.size > 8) out.design.issues.push(`${sizes.size} different font sizes (${[...sizes.keys()].sort((a, b) => a - b).join(', ')}px) — keep to one type scale of ~6–8 steps`);
+  if (weights.size > 4) out.design.issues.push(`${weights.size} font weights (${out.design.weights.join(', ')}) — 2–3 weights are enough (regular, medium/semibold, bold)`);
+
+  // Spacing off the scale (padding, vertical margins, gaps): steps of 4px, with 2px half-steps
+  // allowed below 16px (6, 10, 14 for small badges/pills, like Tailwind's .5 steps). Inline
+  // elements are exempt; margins are skipped on flex/grid children (`margin-top: auto` pushes
+  // report their used value) and horizontal margins are skipped everywhere (often `auto`).
+  const offScale = new Map();
+  for (const el of all) {
+    if (skipDesign(el) || !visible(el)) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'inline') continue;
+    const pd = el.parentElement ? getComputedStyle(el.parentElement).display : '';
+    const props = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'rowGap', 'columnGap'];
+    if (!/flex|grid/.test(pd)) props.push('marginTop', 'marginBottom');
+    for (const p of props) {
+      const v = Math.abs(parseFloat(cs[p]));
+      if (!v || v < 6 || Number.isNaN(v)) continue;
+      const unit = v < 16 ? 2 : 4;
+      if (Math.abs(v - Math.round(v / unit) * unit) <= 0.5) continue;
+      const key = Math.round(v * 10) / 10;
+      if (!offScale.has(key)) offScale.set(key, { n: 0, el: describe(el), prop: p });
+      offScale.get(key).n++;
+    }
+  }
+  out.design.offScale = [...offScale.entries()].map(([v, o]) => ({ px: v, uses: o.n, prop: o.prop, el: o.el })).sort((a, b) => b.uses - a.uses);
+  if (out.design.offScale.length) {
+    const list = out.design.offScale.slice(0, 6).map((o) => `${o.px}px×${o.uses} (e.g. ${o.prop} on ${o.el})`).join('; ');
+    out.design.issues.push(`${out.design.offScale.length} spacing value(s) off the scale: ${list} — use the spacing tokens (4, 8, 12, 16, 20, 24, 32…; 6/10/14 only inside small badges/pills)`);
+  }
+
+  // Color proportions in the first screen, sampled from painted backgrounds (images ignored).
+  const parseRgb = (c) => { const m = c && c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const hsl = ({ r, g, b }) => {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    if (!d) return { h: 0, s: 0, l };
+    const s = d / (1 - Math.abs(2 * l - 1));
+    let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: (h * 60 + 360) % 360, s, l };
+  };
+  const paintOf = (el) => {
+    for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+      if (e.tagName === 'IMG' || e.tagName === 'VIDEO' || e.tagName === 'CANVAS' || e.tagName === 'PICTURE') return null;
+      const cs = getComputedStyle(e);
+      if (cs.backgroundImage && cs.backgroundImage !== 'none') {
+        if (/url\(/.test(cs.backgroundImage)) return null;
+        const c = parseRgb(cs.backgroundImage);
+        if (c && c.a > 0.5) return c;
+      }
+      const c = parseRgb(cs.backgroundColor);
+      if (c && c.a > 0.5) return c;
+    }
+    return parseRgb(getComputedStyle(document.body).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 };
+  };
+  const vh = Math.min(window.innerHeight, document.documentElement.scrollHeight);
+  const step = 12;
+  let samples = 0, neutral = 0, tint = 0, accent = 0;
+  const hues = new Map();
+  for (let y = step / 2; y < vh; y += step) {
+    for (let x = step / 2; x < vw; x += step) {
+      const el = document.elementFromPoint(x, y);
+      if (!el || el.closest('[data-no-design-check]')) continue;
+      const c = paintOf(el);
+      if (!c) continue;
+      samples++;
+      const { h, s, l } = hsl(c);
+      if (s < 0.15 || l > 0.96 || l < 0.1) neutral++;
+      else if (l > 0.82 || s < 0.3) tint++;
+      else {
+        accent++;
+        const bucket = Math.round(h / 30) % 12;
+        hues.set(bucket, (hues.get(bucket) || 0) + 1);
+      }
+    }
+  }
+  if (samples) {
+    const pct = (n) => Math.round((n / samples) * 100);
+    out.design.colors = { neutral: pct(neutral), tint: pct(tint), accent: pct(accent), accentHues: [...hues.entries()].filter(([, n]) => n / samples >= 0.02).map(([b]) => b * 30) };
+    if (pct(accent) > 25) out.design.issues.push(`strong accent color covers ${pct(accent)}% of the first screen (60-30-10: aim ~10%, max ~25%) — keep the accent for the primary action, status and one highlight; use neutrals/tints for large areas`);
+    if (out.design.colors.accentHues.length > 2) out.design.issues.push(`${out.design.colors.accentHues.length} competing accent hues in the first screen (around ${out.design.colors.accentHues.join('°, ')}°) — one brand accent (+ one secondary at most); status colors stay small`);
+  }
+
+  // Competing primary buttons in the first screen: filled, non-neutral (or ink) buttons with
+  // different labels. Repeated labels in a list ("Beli" on every card) count once; selected
+  // chips/tabs don't count.
+  const primaries = new Set();
+  for (const el of boxed) {
+    const r = el.getBoundingClientRect();
+    if (r.top > window.innerHeight || r.bottom <= 0 || r.height < 30 || el.matches('[role=tab], [role=radio], [aria-selected], [aria-pressed], [aria-current], [aria-checked], .chip, .active, .is-active') || el.closest('nav, [role=tablist], [role=radiogroup], [role=navigation], table')) continue;
+    const label = (el.innerText || '').trim().toLowerCase();
+    if (!label) continue; // icon-only buttons are secondary by nature
+    const cs = getComputedStyle(el);
+    const c = parseRgb(cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor);
+    if (!c || c.a < 0.9) continue;
+    const me = hsl(c), around = hsl(paintOf(el.parentElement) || { r: 255, g: 255, b: 255 });
+    // "Filled" = stands out from what's around it: a saturated accent, or a big lightness jump
+    // (ink button on a light page, light button on a dark one).
+    const accentFill = me.s >= 0.3 && me.l > 0.15 && me.l < 0.85 && (around.s < 0.3 || Math.abs(me.h - around.h) > 20);
+    const inkFill = Math.abs(me.l - around.l) > 0.45;
+    if (accentFill || inkFill) primaries.add(label);
+  }
+  out.design.primaries = [...primaries];
+  if (primaries.size > 2) out.design.issues.push(`${primaries.size} different filled/primary buttons in the first screen (${[...primaries].slice(0, 5).map((t) => `"${t}"`).join(', ')}) — one primary action per view; make the rest secondary/ghost`);
+
+  // Heading hierarchy: sizes must step down h1 ≥ h2 ≥ h3, and h1 must stand out from body text.
+  const hs = [...document.querySelectorAll('h1, h2, h3')].filter((h) => visible(h) && !skipDesign(h));
+  const sizeOf = (el) => parseFloat(getComputedStyle(el).fontSize);
+  const bodyPx = parseFloat(getComputedStyle(document.body).fontSize) || 16;
+  const maxBy = (tag) => Math.max(0, ...hs.filter((h) => h.tagName === tag).map(sizeOf));
+  const h1 = maxBy('H1'), h2 = maxBy('H2'), h3 = maxBy('H3');
+  if (h1 && h2 && h2 > h1 + 0.5) out.design.issues.push(`an h2 (${h2}px) is larger than the h1 (${h1}px) — headings must step down in size`);
+  if (h2 && h3 && h3 > h2 + 0.5) out.design.issues.push(`an h3 (${h3}px) is larger than the h2 (${h2}px) — headings must step down in size`);
+  if (h1 && h1 < bodyPx * 1.25) out.design.issues.push(`the h1 (${h1}px) barely differs from body text (${bodyPx}px) — make the page title clearly larger (≥ 1.5× body) or bolder`);
+
   out.cramped = out.cramped.slice(0, 20);
   out.unevenRows = out.unevenRows.slice(0, 12);
   out.scrollers = out.scrollers.slice(0, 10);
@@ -458,6 +612,7 @@ function inspect() {
       const where = describe(p);
       if (/^0\d+$/.test(tok) && suffix && /k|rb|jt|m/i.test(suffix)) { numbers.malformed.push({ text: tok + suffix, where, why: 'leading zero in an abbreviated number' }); continue; }
       if (/^\d{1,2}[./]\d{1,2}[./]\d{2,4}$/.test(tok) || /^\d{1,3}(\.\d{1,3}){3}$/.test(tok)) continue; // dates, IPs
+      if (!suffix && /^([01]\d|2[0-3])[.:][0-5]\d$/.test(tok) && /pukul|jam|buka|tutup|wib|wita|wit|\d[.:]\d\d\s*(–|-|s\.?d\.?)/i.test(str)) continue; // times: "Buka 08.00–22.00", "pukul 19.30 WIB"
       const seps = tok.replace(/\d/g, '');
       if (!seps) {
         if (tok.length >= 5 && tok.length <= 9 && !/^0/.test(tok)) numbers.info.push({ text: tok, where, why: 'no thousands separator (12.485 / 12,485)' });
@@ -595,7 +750,8 @@ function inspect() {
       const t = result.text || { longParagraphs: [], longButtons: [], longHeadings: [] };
       const overBudget = t.viewportBudget && t.firstViewportWords > t.viewportBudget;
       const textIssues = args.text ? (overBudget ? 1 : 0) + t.longParagraphs.length + t.longButtons.length + t.longHeadings.length : 0;
-      const polishCount = (result.cramped || []).length + (result.unevenRows || []).length + (result.scrollers || []).reduce((n, o) => n + o.problems.length, 0);
+      const polishCount = (result.cramped || []).length + (result.unevenRows || []).length + (result.scrollers || []).reduce((n, o) => n + o.problems.length, 0)
+        + (args.design && result.design ? result.design.issues.length : 0);
       const count = (result.overflowPx > 0 ? 1 : 0) + result.overlaps.length + result.clipped.length + result.smallTargets.length + (result.misaligned || []).length + polishCount + textIssues + (result.numbers ? result.numbers.malformed.length : 0) + perfIssues.length + a11yIssues.length + stressCount + dialogs.length + errors.length;
       entry.issueCount = count;
       issues += count;
@@ -614,6 +770,12 @@ function inspect() {
       (result.cramped || []).slice(0, 8).forEach((o) => console.log(`    cramped control: ${o.el} — ${o.wrapped ? 'label wraps to 2 lines' : `label is ${o.inset}px from the edge (needs ≥ ${o.need}px)`}; shorten it, give the button room, or switch to an icon button with aria-label`));
       (result.unevenRows || []).slice(0, 6).forEach((o) => console.log(`    uneven buttons in a row: ${o.a} is ${o.ha}px tall, ${o.b} is ${o.hb}px — use one control height`));
       (result.scrollers || []).slice(0, 6).forEach((o) => o.problems.forEach((m) => console.log(`    scroller ${o.el}: ${m}`)));
+      if (result.design) {
+        const d = result.design, dtag = args.design ? '' : '(info) ';
+        d.issues.forEach((m) => console.log(`    ${dtag}design: ${m}`));
+        const c = d.colors ? ` · colors in first screen: ${d.colors.neutral}% neutral / ${d.colors.tint}% tint / ${d.colors.accent}% accent` : '';
+        console.log(`    (info) type: ${d.families.filter((f) => !/awesome|icon/.test(f.family)).map((f) => f.family).join(' + ') || '—'} · ${d.sizes.length} sizes · weights ${d.weights.join('/')}${c}`);
+      }
       (result.misaligned || []).slice(0, 8).forEach((o) => console.log(`    near-miss ${o.edge} edge: ${o.el} at x=${o.x} is ${o.off}px off the x=${o.line} line shared by ${o.lineCount} elements`));
       if (result.alignmentLines) console.log(`    (info) distinct left edges: ${result.alignmentLines} — fewer = tidier`);
       const tag = args.text ? '' : '(info) ';

@@ -53,6 +53,11 @@ those are optional styles. Clean structure with little text is not optional.
   content and footer share one container and grid, edges line up exactly, and each
   relationship (inside a group, between groups, between sections) always uses the same
   gap. See `references/layout-system.md`.
+- **The five visual fundamentals are non-negotiable.** Spacing on a 4/8 scale and a
+  grid; generous whitespace; clear hierarchy (one primary action, headings that step
+  down); color 60-30-10 (neutral-dominant, one accent); 1–2 font families with one type
+  scale and 2–3 weights. They hold in every direction and are measured by
+  `responsive_check.js`. See `references/visual-fundamentals.md`.
 - **Small parts decide "rapi".** Users judge tidiness by the details: a button label
   touching its border, two neighbouring buttons of different heights, a selected chip
   half off-screen. Every control has breathing room and one line of text; button pairs
@@ -227,8 +232,9 @@ remove, whether dark mode is wanted. Otherwise pick sensible defaults and state 
 
 ### Phase 4 — Redesign layouts and pages
 
-1. **Layouts first.** Read `references/layout-system.md` (grid, alignment lines, split
-   header formula, spacing rhythm, card anatomy). Public site: header/nav, footer,
+1. **Layouts first.** Read `references/visual-fundamentals.md` (4/8 spacing, whitespace,
+   hierarchy, 60-30-10 color, 1–2 fonts) and `references/layout-system.md` (grid,
+   alignment lines, split header formula, spacing rhythm, card anatomy). Public site: header/nav, footer,
    content container, using the same container for header and content. Landing or
    product pages: follow the section formula and hero/feature patterns in
    `references/landing-page.md`. Admin panel:
@@ -267,7 +273,10 @@ remove, whether dark mode is wanted. Otherwise pick sensible defaults and state 
    elements wider than the viewport, overlapping interactive elements, clipped text,
    small touch targets, cramped controls (labels touching the edge or wrapping), buttons
    side by side with different heights, horizontal scrollers with a cut-off selected
-   item / edge-glued first item / no snap or fade / clipped focus rings, near-miss
+   item / edge-glued first item / no snap or fade / clipped focus rings, design
+   discipline (> 2 font families, > 8 font sizes, > 4 weights, spacing off the 4px scale,
+   strong accent over ~25% of the first screen or > 2 accent hues, > 2 competing primary
+   buttons, headings out of order), near-miss
    alignments (edges 2–6px off a shared line), the text budget, and malformed number
    formatting. Once per page it also runs a WCAG 2.2 audit with axe-core (if installed) and a
    performance pass (LCP, CLS, blocking time, image and font problems; add `--slow` for a
@@ -377,6 +386,7 @@ unchanged Nuansa page, it isn't done.
 - `references/components.md` — specs and markup patterns for every core component, including responsive tables. Read in Phase 3.
 - `references/admin-panel.md` — admin/dashboard layout, menu grouping, bento dashboards, tables, filters, forms. Read when an admin panel or dashboard is in scope.
 - `references/style-presets.md` — 7 visual directions (Clean Pro, Soft Bento, Mono + Accent, Status Pastel, Editorial Neutral, Soft Glass, Pastel Blocks) with token overrides, how to extract a style spec from reference images or URLs, dated patterns to avoid. Read in Phase 2.
+- `references/visual-fundamentals.md` — the five rules designers teach first, with numbers and checker mapping: grid + 4/8 spacing, whitespace, visual hierarchy, color 60-30-10, 1–2 font families / one type scale; fixing order; UX before UI. Read in Phase 2 (audit) and Phase 4.
 - `references/layout-system.md` — the rules behind a tidy layout: grid, alignment lines, split header, spacing rhythm, card anatomy, dashboard grids, numbers, responsive collapse. Read in Phase 4.
 - `references/landing-page.md` — product/landing page formula: navbar, hero variants, stat strip, steps, bento features with live mini-demos, pricing/transparency, CTA band, footer, typography/color recipes, Indonesian copywriting. Read for public/marketing pages.
 - `references/mobile-app.md` — safe areas, thumb zone, app bar, bottom nav, sheets, onboarding. Read when mobile/app-like UI is in scope.
@@ -396,7 +406,7 @@ unchanged Nuansa page, it isn't done.
 - `assets/theme.js` + `assets/theme.css` — runtime theme engine: custom brand color with auto-derived hover/soft/contrast-safe text, color styles (solid, pastel, tonal/senada, duo with second color, mono/hitam-putih), light/dark/system, sharp/soft/round, density; ready-made "Tampilan" picker panel (both example pages include it).
 - `scripts/find_native_dialogs.py` — locate `alert/confirm/prompt` calls; `--all` also lists beforeunload, window.open, title tooltips and unstyled native controls.
 - `scripts/style_audit.py` — measure styling fragmentation (hard-coded colors, font sizes, inline styles, `!important`).
-- `scripts/responsive_check.js` — Playwright screenshots at 4 widths + overflow/overlap/clipping/touch-target/cramped-control/uneven-button-row/scroller-edge/near-miss-alignment/text-budget/number-format/native-dialog detection, WCAG audit (axe-core, smallest + largest width), performance metrics (`--slow`), and stress test (`--stress`).
+- `scripts/responsive_check.js` — Playwright screenshots at 4 widths + overflow/overlap/clipping/touch-target/cramped-control/uneven-button-row/scroller-edge/design-discipline (fonts, sizes, weights, 4px spacing, 60-30-10 color, competing primaries, heading order)/near-miss-alignment/text-budget/number-format/native-dialog detection, WCAG audit (axe-core, smallest + largest width), performance metrics (`--slow`), and stress test (`--stress`).
 - `scripts/before_after.js` — client-ready before/after report (side-by-side screenshots per page and width, issue counts, notes).
 - `scripts/make_styleguide.py` — living style guide page generated from tokens + component CSS.
 - `scripts/extract_colors.py` — palette from a logo or reference image: dominant colors with shares, suggested primary/secondary/ink/canvas, contrast notes, CSS tokens and a `Theme.apply()` line.

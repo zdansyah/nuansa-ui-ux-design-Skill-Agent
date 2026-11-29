@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kopi Senja — Kedai Kopi</title>
+<style>
+  body { margin: 0; font-family: Georgia, serif; font-size: 15px; background: #fffbe6; color: #333; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 13px 22px; background: #ff5722; color: #fff; font-family: "Comic Sans MS", cursive; }
+  .top a { color: #fff; margin-left: 17px; font-size: 13px; }
+  .hero { padding: 37px 22px; background: linear-gradient(90deg, #8e24aa, #00bcd4); color: #fff; text-align: center; }
+  .hero h1 { font-size: 21px; font-family: Verdana, sans-serif; margin: 0 0 9px; }
+  .hero h2 { font-size: 34px; font-family: Impact, sans-serif; margin: 0 0 11px; letter-spacing: 1px; }
+  .hero p { font-size: 17px; margin: 0 0 19px; }
+  .cta { display: inline-block; padding: 11px 19px; margin: 5px; border-radius: 7px; color: #fff; font-weight: 700; text-decoration: none; font-family: Arial, sans-serif; }
+  .cta.green { background: #43a047; } .cta.red { background: #e53935; } .cta.yellow { background: #fdd835; color: #222; } .cta.blue { background: #1e88e5; }
+  .menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 13px; padding: 27px 22px; }
+  .item { padding: 15px; border-radius: 9px; color: #fff; }
+  .item:nth-child(1) { background: #6d4c41; } .item:nth-child(2) { background: #00897b; } .item:nth-child(3) { background: #d81b60; } .item:nth-child(4) { background: #3949ab; }
+  .item h3 { font-size: 19px; margin: 0 0 7px; font-family: "Trebuchet MS", sans-serif; }
+  .item .harga { font-size: 23px; font-weight: 900; margin: 0 0 5px; }
+  .item small { font-size: 11px; font-weight: 300; }
+  .item button { margin-top: 9px; padding: 7px 13px; border: 0; border-radius: 5px; background: #ffeb3b; font-weight: 800; }
+  footer { padding: 19px 22px; background: #212121; color: #bbb; font-size: 12px; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="top"><b>☕ Kopi Senja</b><nav><a href="#menu">Menu</a><a href="#lokasi">Lokasi</a><a href="#kontak">Kontak</a></nav></div>
+<section class="hero">
+  <h1>Selamat datang di Kopi Senja</h1>
+  <h2>KOPI TERENAK SE-KOTA!!!</h2>
+  <p>Kami menyajikan kopi pilihan dari berbagai daerah di Indonesia dengan harga terjangkau untuk semua kalangan.</p>
+  <a class="cta green" href="#pesan">Pesan Sekarang</a>
+  <a class="cta red" href="#promo">Lihat Promo</a>
+  <a class="cta yellow" href="#member">Daftar Member</a>
+  <a class="cta blue" href="https://wa.me/6281234567890">Chat WhatsApp</a>
+</section>
+<section class="menu" id="menu">
+  <div class="item"><h3>Kopi Susu Gula Aren</h3><p class="harga">Rp18.000</p><small>Best seller</small><br><button data-item="Kopi Susu Gula Aren">+ Keranjang</button></div>
+  <div class="item"><h3>Americano</h3><p class="harga">Rp15.000</p><small>Tanpa gula</small><br><button data-item="Americano">+ Keranjang</button></div>
+  <div class="item"><h3>Matcha Latte</h3><p class="harga">Rp22.000</p><small>Non kopi</small><br><button data-item="Matcha Latte">+ Keranjang</button></div>
+  <div class="item"><h3>Croissant</h3><p class="harga">Rp20.000</p><small>Pastry</small><br><button data-item="Croissant">+ Keranjang</button></div>
+</section>
+<footer id="kontak">© 2026 Kopi Senja · Jl. Merdeka No. 10 · Buka 08.00–22.00</footer>
+<script>
+  const keranjang = [];
+  document.querySelectorAll('[data-item]').forEach((b) => b.addEventListener('click', () => {
+    keranjang.push(b.dataset.item);
+    b.textContent = '✓ Ditambahkan (' + keranjang.filter((x) => x === b.dataset.item).length + ')';
+  }));
+</script>
+</body>
+</html>

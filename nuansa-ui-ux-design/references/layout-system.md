@@ -3,7 +3,8 @@
 A layout looks tidy when the eye finds **few, strong lines** and **predictable gaps**.
 It's not talent; it's a handful of rules applied without exception. Use this file when
 building or fixing any page layout, and verify with `scripts/responsive_check.js`, which
-reports near-miss alignments.
+reports near-miss alignments. The five fundamentals behind these rules (4/8 spacing,
+whitespace, hierarchy, 60-30-10 color, 1–2 fonts) are in `visual-fundamentals.md`.
 
 ## Contents
 - The 8 rules
@@ -33,7 +34,8 @@ reports near-miss alignments.
 5. **Repeated things are identical.** Cards in a row share padding, header structure,
    height and inner alignment.
 6. **Strong type contrast, few sizes.** One huge display size, one heading size, body,
-   and small. Per card, 2–3 sizes at most.
+   and small. Per card, 2–3 sizes at most. Spacing values come from the 4/8 scale only
+   (4, 8, 12, 16, 24, 32…); 5/7/13/15px are bugs.
 7. **Numbers line up.** Right-align numbers, use tabular figures, and make units smaller
    and muted.
 8. **Whitespace is structure.** Big section padding (64–128px desktop) keeps sections
