@@ -64,8 +64,11 @@ reports near-miss alignments.
   all four titles share a baseline (same icon size, same margins).
 - Right column contents (paragraph, checklist, CTA) align to **one** left edge, and their
   first line aligns with the **top** of the headline (or its cap height) in the left column.
-- Buttons in a row are the same height. A text-only secondary CTA shares the primary
-  button's vertical center.
+- Buttons in a row are the same height, radius and font size. A text-only secondary CTA
+  shares the primary button's vertical center. Two buttons in a card are equal width (or
+  icon + filling primary) and sit on the card's bottom edge, so they line up across a row
+  of cards (`components.md` → Action pair).
+- Labels never touch a control's edge (≥ ~25% of its height on each side) and never wrap.
 - Optical fixes: icons a little larger than the text cap height, centered on the first
   line, not the block. Big headlines with negative tracking can look indented; nudge with
   `margin-left: -0.04em` if needed.

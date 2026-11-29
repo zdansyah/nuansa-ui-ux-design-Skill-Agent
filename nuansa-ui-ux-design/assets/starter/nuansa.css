@@ -6,7 +6,7 @@
  * shadows) and a few accents. Derive the project's own identity with
  * references/design-direction.md; see ../examples/skins.css for three very different
  * skins on the same markup. Don't ship this skin unchanged unless the user wants it.
- * Pair with ../ui-controls.css, ../ui-feedback.css and ../ui-feedback.js.
+ * Pair with ../ui-controls.css, ../ui-feedback.css, ../ui-feedback.js and ../ui-scroll.js (scroller edges).
  */
 
 /* ============ Tokens ============ */
@@ -163,6 +163,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn--danger { background: var(--color-danger); color: #fff; }
 .btn--sm { height: var(--control-height-sm); padding: 0 var(--space-4); font-size: var(--text-xs); }
 .btn--block { width: 100%; }
+/* Action pair (card footer, dialog, sticky bar): same height, equal widths, label never touches the edge.
+ * In a narrow card (< 260px, e.g. 2-column product grid on phones) a secondary button with an icon
+ * collapses to an icon button; its .btn__label stays for screen readers. */
+.actions { display: flex; gap: var(--space-2); }
+.actions > .btn { flex: 1 1 0; min-width: 0; }
+.actions > .icon-btn, .actions > .btn--icon { flex: none; }
+.card--actions { display: flex; flex-direction: column; container-type: inline-size; }
+.card--actions > .actions { margin-top: auto; padding-top: var(--space-3); }
+@container (max-width: 259px) {
+  .actions > .btn--secondary:has(.icon) { flex: none; width: var(--control-height); padding: 0; }
+  .actions > .btn--secondary:has(.icon) .btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 .icon-btn { display: inline-grid; place-items: center; width: var(--control-height); height: var(--control-height); flex: none; border-radius: 50%;
   border: 1px solid var(--color-border-strong); background: var(--color-surface); color: var(--color-text); cursor: pointer; position: relative; transition: background var(--duration); }
 .icon-btn:hover { background: var(--color-surface-muted); }
@@ -172,8 +184,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .icon-btn .dot { position: absolute; top: 9px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-danger); border: 2px solid var(--color-surface); }
 
 /* ============ Chips / segmented ============ */
-.chips { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; }
+/* Horizontal scroller: snap so items never stop half-cut, fade only the side that hides content
+ * (data-overflow is set by ui-scroll.js), and 4px of room so focus rings aren't clipped. */
+.chips { --fade: 24px; display: flex; gap: var(--space-2); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  scroll-snap-type: x proximity; scroll-padding-inline: var(--fade); padding: 4px; margin: -4px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent);
+          mask-image: linear-gradient(to right, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent); }
 .chips::-webkit-scrollbar { display: none; }
+.chips > * { scroll-snap-align: start; }
+.chips[data-overflow~="start"] { --fade-start: var(--fade); }
+.chips[data-overflow~="end"] { --fade-end: var(--fade); }
+[dir="rtl"] .chips { -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent);
+          mask-image: linear-gradient(to left, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent); }
+/* Full-bleed on phones: the row runs to the screen edge, items still start on the page gutter. */
+@media (max-width: 767px) { .chips--bleed { --fade: var(--space-4); margin-inline: calc(-1 * var(--space-4)); padding-inline: var(--space-4); } }
 .chip { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); height: 38px; padding: 0 var(--space-4); border-radius: var(--radius-full);
   border: 1px solid var(--color-border-strong); background: var(--color-surface); color: var(--color-text); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; white-space: nowrap; }
 .chip:hover { background: var(--color-surface-muted); }
@@ -304,7 +328,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .delta--neutral { background: var(--color-surface-muted); color: var(--color-text-muted); }
 .stat--tint .kpi-foot { color: color-mix(in srgb, var(--color-text) 82%, transparent); }
 .kpi-foot { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: var(--text-xs); color: var(--color-text-muted); }
-.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-control); background: var(--color-surface); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-control); background: var(--color-surface); max-width: 100%; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 3px; }
+.seg > * { scroll-snap-align: start; }
 .card .seg { background: var(--color-surface-muted); }
 .seg button { flex: none; height: 34px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; white-space: nowrap; }
 .seg button[aria-selected="true"] { background: var(--color-ink); color: var(--color-on-ink); }

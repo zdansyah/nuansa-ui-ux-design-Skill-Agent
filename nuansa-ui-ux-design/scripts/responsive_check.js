@@ -28,6 +28,10 @@
  *   - overlapping interactive elements (buttons/links/inputs covering each other)
  *   - clipped text (overflow hidden without ellipsis)
  *   - touch targets smaller than 32px on widths <= 480
+ *   - cramped controls: a button/chip label closer than ~25% of the control height to its edge, or
+ *     wrapping to two lines; side-by-side controls with different heights
+ *   - horizontal scrollers (chips, tabs, categories): selected item cut off or hidden, first item
+ *     touching the screen edge, no scroll-snap and no edge fade, focus rings clipped by the scroll box
  *   - near-miss alignment on widths >= 1024 (edges 2–6px off a shared alignment line)
  *   - text budget: words in the first viewport (> 80 on phones = too wordy; aim ≤ 60), paragraphs over
  *     30 words, buttons over 3 words, headings over 10 words. Long-form content inside
@@ -247,6 +251,100 @@ function inspect() {
       if (r.width < 32 || r.height < 32) out.smallTargets.push({ el: describe(el), w: Math.round(r.width), h: Math.round(r.height) });
     }
   }
+
+  // Control polish: buttons/chips that look like boxes (border, fill or gradient).
+  const isTransparent = (c) => c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c);
+  const looksLikeBox = (cs) => (parseFloat(cs.borderLeftWidth) > 0 && cs.borderLeftStyle !== 'none' && !isTransparent(cs.borderLeftColor))
+    || !isTransparent(cs.backgroundColor) || cs.backgroundImage !== 'none';
+  const boxed = interactive.filter((el) => {
+    if (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') return false;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'inline' || !looksLikeBox(cs)) return false;
+    const r = el.getBoundingClientRect();
+    if (r.height > 64 || r.width < 24) return false; // cards-as-links, big tiles
+    return !el.querySelector('p, h1, h2, h3, h4, h5, h6, ul, ol, table');
+  });
+
+  // 1) Cramped labels: text/icon nearly touching the edge, spilling out, or wrapping to two lines.
+  out.cramped = [];
+  for (const el of boxed) {
+    const box = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const parts = [];
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      if (n.nodeType === 3) {
+        if (!n.textContent.trim() || !n.parentElement || !visible(n.parentElement)) continue;
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        parts.push(...[...rg.getClientRects()].filter((q) => q.width > 0 && q.height > 0).map((q) => ({ q, text: true })));
+      } else if (/^(svg|img|i)$/i.test(n.tagName) && visible(n)) {
+        parts.push({ q: n.getBoundingClientRect(), text: false });
+      }
+    }
+    if (!parts.some((p) => p.text)) continue; // icon-only buttons are judged by size, not inset
+    const left = Math.min(...parts.map((p) => p.q.left)), right = Math.max(...parts.map((p) => p.q.right));
+    const inset = Math.round(Math.min(left - box.left - parseFloat(cs.borderLeftWidth), box.right - right - parseFloat(cs.borderRightWidth)));
+    const need = Math.max(8, Math.round(box.height * 0.25)); // ~10px on a 40px button; pills look worse when tight
+    const textRects = parts.filter((p) => p.text).map((p) => p.q);
+    const lines = new Set(textRects.map((q) => Math.round(q.top / 4))).size;
+    const wrapped = lines > 1 && Math.max(...textRects.map((q) => q.bottom)) - Math.min(...textRects.map((q) => q.top)) > textRects[0].height * 1.5;
+    if (inset < need || wrapped) out.cramped.push({ el: describe(el), inset, need, wrapped });
+  }
+
+  // 2) Controls side by side with different heights (e.g. an outline "Keranjang" next to a taller "Beli").
+  out.unevenRows = [];
+  const byParent = new Map();
+  for (const el of boxed) {
+    const p = el.parentElement;
+    if (!p || !p.closest || p.closest('table')) continue;
+    if (!byParent.has(p)) byParent.set(p, []);
+    byParent.get(p).push(el);
+  }
+  for (const [p, els] of byParent) {
+    if (els.length < 2) continue;
+    const rs = els.map((el) => el.getBoundingClientRect());
+    for (let i = 0; i < els.length; i++) {
+      for (let j = i + 1; j < els.length; j++) {
+        const a = rs[i], b = rs[j];
+        const sameRow = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) * 0.5;
+        if (sameRow && Math.abs(a.height - b.height) > 2) {
+          out.unevenRows.push({ a: describe(els[i]), b: describe(els[j]), ha: Math.round(a.height), hb: Math.round(b.height), parent: describe(p) });
+          i = els.length; break; // one report per row
+        }
+      }
+    }
+  }
+
+  // 3) Horizontal scrollers (chip/tab/category rows): selected item cut off, items touching the screen
+  //    edge, hard cut edges without snap or fade, and focus rings clipped by the scroll box.
+  out.scrollers = [];
+  const SELECTED = '[aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"]), .active, .is-active, .selected';
+  for (const s of all) {
+    const cs = getComputedStyle(s);
+    if (!(cs.overflowX === 'auto' || cs.overflowX === 'scroll') || !visible(s)) continue;
+    if (s.scrollWidth <= s.clientWidth + 2 || s.getBoundingClientRect().height > 140 || s.querySelector('table')) continue;
+    const items = [...s.children].filter(visible);
+    if (items.length < 3) continue;
+    const sr = s.getBoundingClientRect();
+    const name = describe(s).replace(/ ".*$/, '');
+    const problems = [];
+    const sel = s.querySelector(SELECTED);
+    if (sel) {
+      const r = sel.getBoundingClientRect();
+      if (r.left < sr.left - 1 || r.right > sr.right + 1) problems.push(`selected item ${describe(sel)} is ${r.left >= sr.right || r.right <= sr.left ? 'hidden' : 'cut off'} — scroll it into view on load and on change`);
+    }
+    const first = items[0].getBoundingClientRect();
+    if (s.scrollLeft < 1 && sr.left <= 1 && first.left - sr.left < 8) problems.push('first item touches the screen edge — give the row padding-inline equal to the page gutter');
+    const masked = (el) => { const c = el && getComputedStyle(el); return !!c && ((c.maskImage && c.maskImage !== 'none') || (c.webkitMaskImage && c.webkitMaskImage !== 'none')); };
+    if ((!cs.scrollSnapType || cs.scrollSnapType === 'none') && !masked(s) && !masked(s.parentElement)) problems.push('no scroll-snap and no edge fade — items stop half-cut with a hard edge after scrolling');
+    const padY = Math.min(parseFloat(cs.paddingTop), parseFloat(cs.paddingBottom));
+    const flushY = items.some((it) => { const r = it.getBoundingClientRect(); return r.top - sr.top - parseFloat(cs.borderTopWidth) < 2 || sr.bottom - r.bottom - parseFloat(cs.borderBottomWidth) < 2; });
+    if (padY < 2 && flushY) problems.push('items sit flush with the scroll box — focus rings/shadows get clipped; add padding-block: 4px (with margin-block: -4px)');
+    if (problems.length) out.scrollers.push({ el: name, problems });
+  }
+  out.cramped = out.cramped.slice(0, 20);
+  out.unevenRows = out.unevenRows.slice(0, 12);
+  out.scrollers = out.scrollers.slice(0, 10);
   // Near-miss alignment (desktop widths): edges 1–6px away from a shared alignment line look like mistakes.
   out.misaligned = [];
   if (vw >= 1024) {
@@ -497,7 +595,8 @@ function inspect() {
       const t = result.text || { longParagraphs: [], longButtons: [], longHeadings: [] };
       const overBudget = t.viewportBudget && t.firstViewportWords > t.viewportBudget;
       const textIssues = args.text ? (overBudget ? 1 : 0) + t.longParagraphs.length + t.longButtons.length + t.longHeadings.length : 0;
-      const count = (result.overflowPx > 0 ? 1 : 0) + result.overlaps.length + result.clipped.length + result.smallTargets.length + (result.misaligned || []).length + textIssues + (result.numbers ? result.numbers.malformed.length : 0) + perfIssues.length + a11yIssues.length + stressCount + dialogs.length + errors.length;
+      const polishCount = (result.cramped || []).length + (result.unevenRows || []).length + (result.scrollers || []).reduce((n, o) => n + o.problems.length, 0);
+      const count = (result.overflowPx > 0 ? 1 : 0) + result.overlaps.length + result.clipped.length + result.smallTargets.length + (result.misaligned || []).length + polishCount + textIssues + (result.numbers ? result.numbers.malformed.length : 0) + perfIssues.length + a11yIssues.length + stressCount + dialogs.length + errors.length;
       entry.issueCount = count;
       issues += count;
       report.push(entry);
@@ -512,6 +611,9 @@ function inspect() {
       result.overlaps.slice(0, 8).forEach((o) => console.log(`    overlap: ${o.a}  ⟷  ${o.b}  (${o.area}px²)`));
       result.clipped.slice(0, 8).forEach((o) => console.log(`    clipped text (${o.axis}): ${o.el}`));
       result.smallTargets.slice(0, 8).forEach((o) => console.log(`    small touch target ${o.w}×${o.h}: ${o.el}`));
+      (result.cramped || []).slice(0, 8).forEach((o) => console.log(`    cramped control: ${o.el} — ${o.wrapped ? 'label wraps to 2 lines' : `label is ${o.inset}px from the edge (needs ≥ ${o.need}px)`}; shorten it, give the button room, or switch to an icon button with aria-label`));
+      (result.unevenRows || []).slice(0, 6).forEach((o) => console.log(`    uneven buttons in a row: ${o.a} is ${o.ha}px tall, ${o.b} is ${o.hb}px — use one control height`));
+      (result.scrollers || []).slice(0, 6).forEach((o) => o.problems.forEach((m) => console.log(`    scroller ${o.el}: ${m}`)));
       (result.misaligned || []).slice(0, 8).forEach((o) => console.log(`    near-miss ${o.edge} edge: ${o.el} at x=${o.x} is ${o.off}px off the x=${o.line} line shared by ${o.lineCount} elements`));
       if (result.alignmentLines) console.log(`    (info) distinct left edges: ${result.alignmentLines} — fewer = tidier`);
       const tag = args.text ? '' : '(info) ';

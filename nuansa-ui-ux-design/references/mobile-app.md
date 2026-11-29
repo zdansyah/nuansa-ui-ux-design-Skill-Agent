@@ -76,8 +76,12 @@ body.has-bottom-nav { padding-bottom: 96px; } /* content never hides behind the 
   "+", kebab). Row height ≥ 56px.
 - **Bottom sheet** instead of centered modal for mobile actions/forms: slides from bottom,
   radius on top corners, drag handle, max-height 90dvh, content scrolls inside.
-- Horizontal scrollers (chips, categories, avatars) with `scroll-snap-type: x mandatory`
-  and a peeking next item to signal scrollability; hide the scrollbar.
+- Horizontal scrollers (chips, categories, avatars) with scroll snap and a peeking next
+  item to signal scrollability; hide the scrollbar. Full-bleed to the screen edge but
+  resting on the 16px gutter, edge fade only where content hides, selected item always
+  fully in view (`components.md` → Horizontal scroller edges, `assets/ui-scroll.js`).
+- Product/content cards in a 2-column grid are ~160px wide: at most one icon action +
+  one short primary button (`components.md` → Action pair).
 - Grid/List toggle for collections; grid = 2 columns on phones.
 
 ## Onboarding / hero screens

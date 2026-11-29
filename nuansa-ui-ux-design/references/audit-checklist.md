@@ -106,6 +106,12 @@ Do not report done until each is true or explicitly called out as unverified.
 - [ ] 768px: layout adapts sensibly (not just a stretched mobile or squeezed desktop).
 - [ ] 1280px & 1440px: content not over-stretched; max-width respected.
 - [ ] No overlapping or clipped elements at any width.
+- [ ] No cramped controls: every button/chip label has breathing room and stays on one line;
+      buttons side by side share one height (`responsive_check.js` → cramped / uneven).
+- [ ] Card action pairs are equal width (or icon + primary), pinned to the card bottom, and
+      collapse to icon + primary in narrow cards.
+- [ ] Horizontal chip/tab rows: selected item fully visible, first item on the gutter, snap or
+      edge fade, focus rings not clipped (`responsive_check.js` → scroller).
 
 **Behavior**
 - [ ] `find_native_dialogs.py` reports 0 in app code.
