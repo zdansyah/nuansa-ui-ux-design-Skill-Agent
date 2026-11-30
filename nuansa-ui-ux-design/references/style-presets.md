@@ -27,7 +27,8 @@ token change.
 ## How to extract a style from reference images
 
 When the user shares screenshots/Dribbble shots, don't copy pixels — extract a spec and
-map it to tokens before writing code. Write the spec down (in the conversation) like this:
+map it to tokens before writing code. Measure them first with `analyze_references.py`, and
+if a reference is busy, follow the borrow-vs-leave table in `reference-images.md`. Write the spec down (in the conversation) like this:
 
 ```
 Reference style spec

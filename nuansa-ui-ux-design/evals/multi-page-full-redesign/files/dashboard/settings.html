@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pengaturan - TokoKu</title><link rel="stylesheet" href="../css/style.css"><script src="../js/app.js"></script></head><body>
+<div class="sidebar"><a href="index.html">Dashboard</a><a href="orders.html">Pesanan</a><a href="products.html">Produk</a><a href="customers.html">Pelanggan</a><a href="settings.html">Pengaturan</a><a href="../login.html">Keluar</a></div>
+<div class="main">
+<div class="box"><h2>Pengaturan</h2>
+<div><span class="tab on" data-group="set" data-name="profil" onclick="showTab('set','profil')">Profil Toko</span><span class="tab" data-group="set" data-name="keamanan" onclick="showTab('set','keamanan')">Keamanan</span><span class="tab" data-group="set" data-name="notif" onclick="showTab('set','notif')">Notifikasi</span></div>
+<div class="panel on" data-group="set" data-name="profil"><form action="#simpan-profil">Nama toko: <input name="nama_toko" value="Toko Budi"><br>Alamat: <textarea name="alamat"></textarea><br><button class="btn">Simpan</button></form></div>
+<div class="panel" data-group="set" data-name="keamanan"><form action="#ganti-password">Password lama: <input type="password" name="old"><br>Password baru: <input type="password" name="new"><br><button class="btn-red">Ganti Password</button></form></div>
+<div class="panel" data-group="set" data-name="notif"><label><input type="checkbox" name="notif_email" checked> Email pesanan baru</label><br><label><input type="checkbox" name="notif_wa"> WhatsApp stok menipis</label></div>
+</div>
+</div></body></html>

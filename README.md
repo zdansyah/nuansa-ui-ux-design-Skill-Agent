@@ -40,6 +40,7 @@ nuansa-ui-ux-design/
 │   ├── admin-panel.md           # Layout sidebar/topbar, grup menu, dashboard bento, tabel, filter
 │   ├── style-presets.md         # 7 gaya: Clean Pro, Soft Bento, Mono + Accent, Status Pastel, Editorial Neutral, Soft Glass, Pastel Blocks
 │   ├── visual-fundamentals.md   # 5 dasar desain: grid + kelipatan 4/8, whitespace, hierarki, warna 60-30-10, maks 2 font
+│   ├── reference-images.md      # Gambar referensi user: ambil "rasa"-nya, buang ramainya, tetap menarik
 │   ├── layout-system.md         # Logika tata letak rapi: grid, garis sejajar, split header, ritme spacing, anatomi kartu
 │   ├── landing-page.md          # Formula landing page: hero, stat strip, langkah, bento fitur + mini-demo, CTA, copywriting
 │   ├── mobile-app.md            # Bottom nav, app bar, bottom sheet, onboarding, safe area
@@ -54,10 +55,12 @@ nuansa-ui-ux-design/
 │   ├── ui-scroll.js             # Baris chip/tab yang di-scroll: chip aktif selalu kelihatan, fade di sisi yang tersembunyi
 │   └── theme.js / .css          # Engine tema runtime + panel pemilih warna (Theme.apply, Theme.mountPicker)
 ├── scripts/
+│   ├── find_pages.py            # Daftar SEMUA halaman (auth, sub-halaman dashboard, modal, tab, 404) → REDESIGN-CHECKLIST.md + cek akhir --verify
 │   ├── find_native_dialogs.py   # Cari semua alert/confirm/prompt di project
 │   ├── style_audit.py           # Ukur kekacauan styling (warna, font-size, inline style, !important)
 │   ├── responsive_check.js      # Screenshot 4 ukuran + overflow/tabrakan/meleset/kebanyakan teks + disiplin desain (font, spacing, 60-30-10, hierarki) + aksesibilitas (axe) + performa + stress test
 │   ├── extract_colors.py        # Ambil palet warna dari logo / gambar referensi
+│   ├── analyze_references.py    # Ukur gambar referensi (warna, ramai/tenang) dan sarankan apa yang diambil
 │   ├── extract_design.js        # Pelajari design system web referensi dari URL-nya
 │   ├── before_after.js          # Laporan sebelum/sesudah untuk klien (screenshot berdampingan + skor)
 │   └── make_styleguide.py       # Halaman style guide otomatis dari token + CSS komponen
@@ -86,8 +89,17 @@ web bisa diganti".
 - **Kualitas terukur**: aksesibilitas WCAG 2.2 (axe-core), performa (LCP/CLS/TBT, `--slow`), stress test konten ekstrem (`--stress`).
 - **Siap diserahkan ke klien**: laporan sebelum/sesudah otomatis dan halaman style guide.
 - **Audit dulu, baru ubah**: inventaris fitur dibuat sebelum redesign agar tidak ada yang hilang.
+- **Tidak ada halaman yang kelewat**: `find_pages.py` memindai seluruh proyek (Next.js, Nuxt, SvelteKit, React/Vue/Angular
+  router, Laravel, Django, Flask, Express, Rails, HTML/PHP biasa) dan membuat `REDESIGN-CHECKLIST.md` berisi semua
+  halaman: login, register, lupa password, setiap sub-halaman dashboard beserta modal dan tab-nya, pengaturan, dan 404.
+  Komponen dasar (tombol, input, card) wajib dibuat dulu sebelum halaman. Redesign baru dianggap selesai kalau
+  `find_pages.py --verify` lolos (tidak ada yang belum dicentang, tidak ada halaman yang terlewat) dan tombol
+  terlihat sama di semua halaman.
 - **Design tokens**: satu sumber untuk warna, spacing, radius, dan tipografi.
-- **Gaya dari gambar referensi**: ekstrak spec gaya (warna, radius, tipografi, komponen khas) lalu dipetakan ke token.
+- **Gaya dari gambar referensi**: user menaruh screenshot yang disukai di folder `design-references/`.
+  `analyze_references.py` mengukur tiap gambar (warna, bidang kosong, detail halus, warna aksen yang bersaing →
+  tenang/seimbang/ramai). Yang diambil hanya "rasa"-nya (warna aksen, bentuk, karakter huruf, satu detail khas),
+  ramainya ditinggal (warna berlebih, teks panjang, dekorasi), jadi hasilnya tetap bersih tapi menarik.
 - **Sesuai selera user**: sebelum mendesain, AI bertanya singkat soal gaya warna (solid, pastel, senada,
   dua warna, hitam-putih + logo, gelap), warna logo, kesan, dan contoh web/gambar yang disukai.
   Semua bisa dilewati, dan AI akan memakai rekomendasi sesuai jenis web.

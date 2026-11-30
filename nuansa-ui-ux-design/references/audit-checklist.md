@@ -97,6 +97,13 @@ Record findings as `page — problem — fix`, not as a wall of ticks.
 
 Do not report done until each is true or explicitly called out as unverified.
 
+**Coverage**
+- [ ] `find_pages.py --verify REDESIGN-CHECKLIST.md --since <baseline>` passes.
+- [ ] Auth pages (login, register, forgot/reset password, verify) use the new design.
+- [ ] Every dashboard sub-page, tab panel, modal and drawer uses the new design.
+- [ ] Settings/profile, empty states, 404 and error pages use the new design.
+- [ ] Buttons look the same on every page (`responsive_check.js` site-wide button check).
+
 **Visual**
 - [ ] All pages use the shared tokens; no new hard-coded colors/sizes introduced.
 - [ ] All pages use the shared components; one look per component type.

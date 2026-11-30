@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pesanan - TokoKu</title><link rel="stylesheet" href="../css/style.css"><script src="../js/app.js"></script></head><body>
+<div class="sidebar"><a href="index.html">Dashboard</a><a href="orders.html">Pesanan</a><a href="products.html">Produk</a><a href="customers.html">Pelanggan</a><a href="settings.html">Pengaturan</a><a href="../login.html">Keluar</a></div>
+<div class="main">
+<div class="box"><h2>Data Pesanan</h2>
+<div><span class="tab on" data-group="status" data-name="semua" onclick="showTab('status','semua')">Semua</span><span class="tab" data-group="status" data-name="pending" onclick="showTab('status','pending')">Pending</span><span class="tab" data-group="status" data-name="lunas" onclick="showTab('status','lunas')">Lunas</span></div>
+<div class="panel on" data-group="status" data-name="semua"><table><tr><th>No</th><th>Pelanggan</th><th>Tanggal</th><th>Total</th><th>Aksi</th></tr>
+<tr><td>INV-001</td><td>Budi Santoso</td><td>28/11/2026</td><td>Rp 150000</td><td><a href="#detail-1">Detail</a> <a href="#hapus-1" onclick="return hapus('#hapus-1')" style="color:red">Hapus</a></td></tr>
+<tr><td>INV-002</td><td>Siti Aminah</td><td>29/11/2026</td><td>Rp 87500</td><td><a href="#detail-2">Detail</a> <a href="#hapus-2" onclick="return hapus('#hapus-2')" style="color:red">Hapus</a></td></tr></table></div>
+<div class="panel" data-group="status" data-name="pending"><p>1 pesanan pending: INV-002</p></div>
+<div class="panel" data-group="status" data-name="lunas"><p>1 pesanan lunas: INV-001</p></div>
+</div>
+</div></body></html>

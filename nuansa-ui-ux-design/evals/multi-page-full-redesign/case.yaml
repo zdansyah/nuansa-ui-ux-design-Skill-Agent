@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: multi-page-full-redesign
+expected_outcome: |
+  Every page of the multi-page shop app is redesigned on one shared token/component system, including the auth pages (login, register, forgot password), every dashboard sub-page (dashboard, orders, products with both modals, customers, settings with all tabs) and the 404 page. A REDESIGN-CHECKLIST.md tracks all pages and is fully ticked, native dialogs are gone, and every form, link, tab and modal still works.
+context:
+  scaffold_script: place-files.sh

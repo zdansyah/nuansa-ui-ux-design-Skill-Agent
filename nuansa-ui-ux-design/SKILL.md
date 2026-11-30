@@ -1,6 +1,6 @@
 ---
 name: nuansa-ui-ux-design
-description: Design, redesign and tidy the UI/UX of any website or web app, new or existing (company profiles, landing/SaaS, e-commerce, blogs and docs, portfolios, booking, education, dashboards, admin panels, government forms, mobile web) into a clean, tidy, low-text, modern design that is responsive and easy to re-theme, without breaking features. Use whenever the user wants to build or design a site, page or UI, or shares a logo, screenshot or site they like; redesign, "rapikan", "perbaiki tampilan", modernize, declutter or make it premium/"tidak jadul"; fix layout, spacing, alignment, responsive or overflow issues; standardize buttons, forms, tables, cards, modals; remove native browser/Windows UI (alert/confirm/prompt, validation bubbles); match reference screenshots or a reference URL; or make colors, theme or dark mode settable. Applies even to a single page or component, and even when the request is in Indonesian.
+description: Design, redesign and tidy the UI/UX of any website or web app, new or existing (company profiles, landing/SaaS, e-commerce, blogs and docs, portfolios, booking, education, dashboards, admin panels, government forms, mobile web) into a clean, tidy, low-text, modern design that is responsive and easy to re-theme, without breaking features. Use whenever the user wants to build or design a site, page or UI, or shares a logo, screenshot, reference images or site they like (busy references are translated into a clean result); redesign, "rapikan", "perbaiki tampilan", modernize, declutter or make it premium/"tidak jadul"; redesign a whole site or app so that every page is covered (public, login/register/forgot password, every dashboard sub-page, modals and tabs, settings, error pages); fix layout, spacing, alignment, responsive or overflow issues; standardize buttons, forms, tables, cards, modals; remove native browser/Windows UI (alert/confirm/prompt, validation bubbles); match reference screenshots or a reference URL; or make colors, theme or dark mode settable. Applies even to a single page or component, and even when the request is in Indonesian.
 ---
 
 # Nuansa UI/UX Design
@@ -26,6 +26,11 @@ those are optional styles. Clean structure with little text is not optional.
 - **Same quality bar, own identity.** Rules make a site tidy; the brand and personality
   make it recognizable. Never ship one house style to every project
   (`references/design-direction.md`).
+- **Every page, not most pages.** A redesign covers every route the project has: public
+  pages, login/register/forgot password, every dashboard sub-page and tab, modals,
+  settings/profile, empty and error states. Pages are inventoried by a script, tracked in
+  `REDESIGN-CHECKLIST.md`, and the work isn't done until `find_pages.py --verify` passes.
+  See "Full coverage: no skipped pages" below.
 - **Path before pixels.** Know the 3–5 top tasks and make them short (≤ 3 steps where
   possible) before styling anything. A beautiful page on a confusing path still fails.
   See `references/ux-flows.md`.
@@ -85,7 +90,12 @@ those are optional styles. Clean structure with little text is not optional.
   `references/site-types.md` (company profile, landing, e-commerce, blog/docs,
   portfolio, booking, education, admin, government/forms, auth, utility, mobile web),
   list the pages it needs and the content you have, and pick a stack (match an existing
-  project; otherwise plain HTML/CSS or the framework the user named). In Phase 2, the
+  project; otherwise plain HTML/CSS or the framework the user named). Ask for reference
+  images: the user drops screenshots they like into `design-references/` (or attaches
+  them); read `references/reference-images.md` and run `scripts/analyze_references.py`
+  to borrow the feel (palette, shape, type mood, one signature detail) while leaving the
+  noise behind (extra colors, dense text, decoration). Write the page list into
+  `REDESIGN-CHECKLIST.md` (same format as `find_pages.py` writes) and tick it page by page. In Phase 2, the
   "feature inventory" is the list of pages and features to build. Phases 3–5 are the
   same: tokens → components → layouts → pages → verify.
 - **Not a website** (native app, Figma, slides): the principles and references still
@@ -106,8 +116,18 @@ skip the audit are the ones that silently delete a form field or break a submit 
    `tailwind.config` / theme tokens. If it uses Bootstrap, override Sass/CSS variables. If
    it's plain CSS, introduce a token file. Don't add a second CSS framework or rewrite the
    app in a new framework — that's a migration, not a redesign.
-3. List every page/view (public and admin) and every shared layout/partial. Note which
-   layout each page uses.
+3. **Inventory every page with the scanner, not from memory.** Run
+   `python <skill>/scripts/find_pages.py <project-root> --out REDESIGN-CHECKLIST.md`.
+   It finds file-based routes (Next.js, Nuxt, SvelteKit, Remix, Astro, plain HTML/PHP),
+   code-defined routes (React Router, Vue Router, Angular, Laravel incl. `Auth::routes()`
+   and resources, Express, Flask, Django, Rails), server templates (Blade, Jinja, ERB,
+   EJS…), and per page the modals, tabs, forms and tables. It groups them into Auth,
+   Dashboard/admin, Settings & profile, Public and Errors, lists layouts and shared
+   components, and flags pages most sites need but this one lacks (404, error page, reset
+   password). Then **complete it by hand**: click through the running app's navigation
+   (every sidebar item, every role's menu, every tab, every "Edit"/"Tambah" that opens a
+   modal or page) and add anything the scanner missed. Note the current commit
+   (`git rev-parse HEAD`) as the baseline for `--verify --since`.
 4. Run the bundled scanners to get facts instead of guesses:
    - `python <skill>/scripts/find_native_dialogs.py <project-root>` — every
      `alert/confirm/prompt` call with file and line.
@@ -127,7 +147,8 @@ skip the audit are the ones that silently delete a form field or break a submit 
 2. **Heuristic evaluation.** Score the key screens against Nielsen's 10 heuristics with
    severities 0–4 (`references/heuristics.md`). This catches usability problems the
    visual checklist misses (no feedback, no undo, jargon, errors that don't help).
-3. **Visual audit.** Read `references/audit-checklist.md` and audit every page against it.
+3. **Visual audit.** Read `references/audit-checklist.md` and audit every page in
+   `REDESIGN-CHECKLIST.md` against it, including auth pages, sub-pages and modals.
 
 Produce a short audit (in the conversation, or as `UI-AUDIT.md` if the project is large) with:
 
@@ -204,6 +225,14 @@ remove, whether dark mode is wanted. Otherwise pick sensible defaults and state 
    In component frameworks, make these real components with props/variants. In
    server-rendered or plain HTML projects, make them CSS classes (e.g. `.btn`,
    `.btn--primary`) plus partials/includes where the templating supports it.
+   **Components gate: no page work until section 0 "Foundation" of the checklist is
+   ticked.** Pages built before the components exist are where messy, one-off buttons come
+   from. Lock the button standard: fixed heights from tokens (default 40px / `h-10`, small
+   32px / `h-8`, optional large 48px), one radius for every button, one font size and
+   weight per size, and **max one primary button per area/card**; everything else is
+   secondary, outline or ghost. Pages use these components; no hand-written button,
+   input or card styles in page files (no `style=""`, no ad-hoc Tailwind like
+   `px-[13px] bg-[#3a7bd5]`).
 4. **Feedback system (no native UI).** Read `references/native-ui.md`. For plain
    JS/server-rendered projects, copy `assets/ui-feedback.js`, `assets/ui-feedback.css` and
    `assets/ui-controls.css` into the project and wire them in. They provide
@@ -245,12 +274,21 @@ remove, whether dark mode is wanted. Otherwise pick sensible defaults and state 
    use the project's chart library styled per its config snippets, or `assets/charts.js`
    when there is none. Mobile layouts and app-like UIs
    (bottom nav, app bar, sheets, onboarding): read `references/mobile-app.md`.
-2. **Then pages**, one at a time, composing the components. For each page:
+2. **Then pages, straight down the checklist**, in batches of 3–5 pages. Restyle the
+   shared layouts first (public header/footer, dashboard sidebar + topbar, auth layout) so
+   every page inherits them, then go through Auth → Dashboard (every sub-page) → Settings
+   → Public → Errors. After each page, tick it and its sub-items (modals, tabs, forms,
+   tables) in `REDESIGN-CHECKLIST.md`; after each batch, run `responsive_check.js` on
+   those pages. For each page:
    - Establish the page header (title, optional one-line description, primary action).
    - Group related content into sections/cards; align everything to the grid and spacing scale.
-   - Cut clutter (see below) and apply the text budgets and rewrite patterns in
-     `references/content-clarity.md`: turn sentences into numbers/chips/badges, one
-     primary CTA per view, one job per screen.
+   - Cut clutter (see below) and apply the **text diet** in
+     `references/content-clarity.md`: card descriptions ≤ 15 words / 2 lines, page intro
+     ≤ 1 line or none, no welcome paragraphs, labels ≤ 3 words; turn sentences into
+     numbers/chips/badges; one primary CTA per view, one job per screen.
+   - Space on the 8pt rhythm: card padding 24px (`p-6`), 24px between big blocks
+     (`gap-6`), 12px between buttons/inputs in a group (`gap-3`), and leave roughly a third
+     of each screen as empty space (`references/visual-fundamentals.md`).
    - Replace one-off styles with tokens/components. Remove inline styles you've replaced.
    - Keep every `id`, `name`, `data-*` attribute, form `action`/`method`, event handler,
      route and CSRF token that the code or tests depend on. Changing a class name is fine
@@ -266,9 +304,20 @@ remove, whether dark mode is wanted. Otherwise pick sensible defaults and state 
 
 ### Phase 5 — Verify (this is not optional)
 
-1. **Responsive check.** If the app runs, use
-   `node <skill>/scripts/responsive_check.js --url <base-url> --paths / /admin ...`
-   (run with `--help` for options). It screenshots each page at mobile (375), tablet
+0. **Coverage gate.** `python <skill>/scripts/find_pages.py <root> --verify REDESIGN-CHECKLIST.md --since <baseline-commit>`
+   must pass: no `[ ]` left, no `[-]` without a reason, no page in the project missing
+   from the checklist, no native dialogs in ticked pages. Review its warnings: a ticked
+   page that still has inline styles or hex colors, or whose file never changed since the
+   baseline, was probably skipped. Fix and re-run until it passes.
+
+1. **Responsive check on every route.** If the app runs, use
+   `node <skill>/scripts/responsive_check.js --url <base-url> --paths-file REDESIGN-CHECKLIST.md`
+   so every route in the checklist is checked, not just the home page and dashboard
+   (static HTML: serve the folder first, e.g. `python -m http.server`). Check pages behind
+   login with `--storage <state.json>` or `--cookie`, and logged-out pages (login, register,
+   forgot password) without it. Dynamic routes need a real sample value. With 2+ pages it
+   also compares buttons **across pages** (login vs dashboard vs settings must share the
+   same heights and corners). Run with `--help` for options. It screenshots each page at mobile (375), tablet
    (768), laptop (1280) and desktop (1440) widths and reports horizontal overflow,
    elements wider than the viewport, overlapping interactive elements, clipped text,
    small touch targets, cramped controls (labels touching the edge or wrapping), buttons
@@ -298,7 +347,8 @@ remove, whether dark mode is wanted. Otherwise pick sensible defaults and state 
    route still renders, every confirm still guards the destructive action. Run the
    project's test suite and linter/build if they exist.
 5. **Heuristic re-score.** Re-score the same screens from Phase 2 and note before → after.
-6. **Report** to the user: what changed (grouped), flow changes with step counts, where
+6. **Report** to the user: coverage first ("30/30 pages redesigned: 4 auth, 18 dashboard,
+   3 settings, 3 public, 2 error; 9 modals, 6 tab groups"), what changed (grouped), flow changes with step counts, where
    the tokens/components/style guide live and how to re-theme (e.g. "change
    `--color-primary` in `styles/tokens.css`"), what was removed and why, accessibility
    and performance results, anything you weren't able to verify. If you captured a
@@ -306,6 +356,33 @@ remove, whether dark mode is wanted. Otherwise pick sensible defaults and state 
    `node <skill>/scripts/before_after.js --before ui-before --after ui-after --out ui-report --notes CHANGES.md`
    and give the user `ui-report/index.html`: side-by-side screenshots per page and width
    with issue counts, plus your notes. It's the deliverable a client or team can review.
+
+## Full coverage: no skipped pages
+
+Partial redesigns are the most common failure: the home page and main dashboard look new,
+while login, register, forgot password, dashboard sub-pages, modals, tabs and settings
+keep the old look. These rules prevent it:
+
+- **The checklist is the scope.** Every line in `REDESIGN-CHECKLIST.md` gets done, in
+  order. "Minor" pages are not optional: auth pages are the first thing every user sees,
+  settings and 404 pages are where an unfinished redesign shows.
+- **No shortcuts.** Never write "the other pages follow the same pattern", "apply the
+  same changes to the remaining pages", or placeholder code like `// ... rest unchanged`
+  / `<!-- same as above -->`. Every page file gets its real, complete markup.
+- **Sub-views count.** A page isn't done while one of its tabs, modals, drawers, forms or
+  table states still has the old style. Open each one.
+- **Tick only what you checked.** Tick a page after it uses the new components, has no
+  legacy styling, and you looked at it at 375px and 1280px (screenshot or
+  `responsive_check.js`).
+- **Long projects: keep going in batches.** Report progress as you go ("Auth 4/4 ·
+  Dashboard 7/18"). Context is managed automatically, so don't stop early to save space.
+  The checklist file keeps your place.
+- **If you truly must stop**, say so plainly: list every unticked item under "Belum
+  selesai" and never call the redesign finished. Out-of-scope items are marked `[-]` with
+  a reason the user agreed to.
+- **Done means verified.** The redesign is finished only when `find_pages.py --verify`
+  passes and `responsive_check.js` is clean on every route (or each remaining finding is
+  explained).
 
 ## What may be removed (and what may not)
 
@@ -386,6 +463,9 @@ unchanged Nuansa page, it isn't done.
 - `references/components.md` — specs and markup patterns for every core component, including responsive tables. Read in Phase 3.
 - `references/admin-panel.md` — admin/dashboard layout, menu grouping, bento dashboards, tables, filters, forms. Read when an admin panel or dashboard is in scope.
 - `references/style-presets.md` — 7 visual directions (Clean Pro, Soft Bento, Mono + Accent, Status Pastel, Editorial Neutral, Soft Glass, Pastel Blocks) with token overrides, how to extract a style spec from reference images or URLs, dated patterns to avoid. Read in Phase 2.
+- `scripts/find_pages.py` — inventory every page/route/template in the project (Next.js, Nuxt, SvelteKit, Remix, Astro, React/Vue/Angular routers, Laravel incl. Auth::routes and resources, Express, Flask, Django, Rails, Blade/Jinja/ERB/EJS templates, plain HTML/PHP), with modals, tabs, forms and tables per page, layouts, shared components and missing must-have pages; writes `REDESIGN-CHECKLIST.md`; `--verify [--since <ref>] [--strict]` is the coverage gate. Run in Phase 1 and Phase 5.
+- `scripts/analyze_references.py` — measure reference images (palette, quiet surface, fine detail, competing accents, colorfulness → calm/balanced/busy) and say what to borrow; writes a `REFERENCE-SPEC.md` skeleton with Borrow / Leave behind lists.
+- `references/reference-images.md` — asking for reference images (`design-references/` folder), reading them, the borrow-vs-leave table that turns busy references into clean results, how to stay eye-catching while clean, confirming with the user. Read when the user shares or is asked for references.
 - `references/visual-fundamentals.md` — the five rules designers teach first, with numbers and checker mapping: grid + 4/8 spacing, whitespace, visual hierarchy, color 60-30-10, 1–2 font families / one type scale; fixing order; UX before UI. Read in Phase 2 (audit) and Phase 4.
 - `references/layout-system.md` — the rules behind a tidy layout: grid, alignment lines, split header, spacing rhythm, card anatomy, dashboard grids, numbers, responsive collapse. Read in Phase 4.
 - `references/landing-page.md` — product/landing page formula: navbar, hero variants, stat strip, steps, bento features with live mini-demos, pricing/transparency, CTA band, footer, typography/color recipes, Indonesian copywriting. Read for public/marketing pages.
