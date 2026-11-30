@@ -796,6 +796,8 @@ def verify(inv, checklist_path, since=None, strict=False):
         path = os.path.join(inv.root, f)
         if not os.path.isfile(path) or not re.search(r"\.(html?|php|vue|jsx|tsx|svelte|astro|erb|ejs|hbs|njk|twig|cshtml|j2|jinja2?)$", f):
             continue
+        if f in inv.emails or is_email(f):
+            continue  # email templates need inline styles and tables; judge them in an email client preview
         txt = read(path)
         counts = {label: len(rx.findall(txt)) for label, rx in LEGACY_RES}
         hits = [f"{label}×{n}" for label, n in counts.items() if n]

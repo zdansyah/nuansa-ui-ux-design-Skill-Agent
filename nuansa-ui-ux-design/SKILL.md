@@ -1,6 +1,6 @@
 ---
 name: nuansa-ui-ux-design
-description: Design, redesign and tidy the UI/UX of any website or web app, new or existing (company profiles, landing/SaaS, e-commerce, blogs and docs, portfolios, booking, education, dashboards, admin panels, government forms, mobile web) into a clean, tidy, low-text, modern design that is responsive and easy to re-theme, without breaking features. Use whenever the user wants to build or design a site, page or UI, or shares a logo, screenshot, reference images or site they like (busy references are translated into a clean result); redesign, "rapikan", "perbaiki tampilan", modernize, declutter or make it premium/"tidak jadul"; redesign a whole site or app so that every page is covered (public, login/register/forgot password, every dashboard sub-page, modals and tabs, settings, error pages); fix layout, spacing, alignment, responsive or overflow issues; standardize buttons, forms, tables, cards, modals; remove native browser/Windows UI (alert/confirm/prompt, validation bubbles); match reference screenshots or a reference URL; or make colors, theme or dark mode settable. Applies even to a single page or component, and even when the request is in Indonesian.
+description: Design, redesign and tidy the UI/UX of any website or web app (company profile, landing, e-commerce, blog, booking, education, dashboard, admin panel, forms, mobile web) into a clean, tidy, low-text, modern, responsive design that is easy to re-theme, without breaking features. Use when the user wants to build or redesign a site, page or UI; "rapikan", "perbaiki tampilan", modernize, declutter, make it premium or "tidak jadul"; redesign a whole app so every page is covered (auth, dashboard sub-pages, modals, settings, errors); fix layout, spacing, alignment or responsive issues; standardize buttons, forms, tables, cards, modals; replace alert/confirm/prompt; follow reference screenshots, images or a URL (busy references become clean); or make colors, theme or dark mode settable. Applies to a single page or component too, and to requests in Indonesian.
 ---
 
 # Nuansa UI/UX Design
@@ -286,8 +286,8 @@ remove, whether dark mode is wanted. Otherwise pick sensible defaults and state 
      `references/content-clarity.md`: card descriptions ≤ 15 words / 2 lines, page intro
      ≤ 1 line or none, no welcome paragraphs, labels ≤ 3 words; turn sentences into
      numbers/chips/badges; one primary CTA per view, one job per screen.
-   - Space on the 8pt rhythm: card padding 24px (`p-6`), 24px between big blocks
-     (`gap-6`), 12px between buttons/inputs in a group (`gap-3`), and leave roughly a third
+   - Space on the 8pt rhythm: card padding 16px on phones / 24px on desktop (`p-4 md:p-6`),
+     24px between big blocks (`gap-6`), 12px between buttons/inputs in a group (`gap-3`), and leave roughly a third
      of each screen as empty space (`references/visual-fundamentals.md`).
    - Replace one-off styles with tokens/components. Remove inline styles you've replaced.
    - Keep every `id`, `name`, `data-*` attribute, form `action`/`method`, event handler,
