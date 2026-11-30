@@ -102,7 +102,9 @@ Do not report done until each is true or explicitly called out as unverified.
 - [ ] Auth pages (login, register, forgot/reset password, verify) use the new design.
 - [ ] Every dashboard sub-page, tab panel, modal and drawer uses the new design.
 - [ ] Settings/profile, empty states, 404 and error pages use the new design.
-- [ ] Buttons look the same on every page (`responsive_check.js` site-wide button check).
+- [ ] Buttons look the same on every page (`check_all.js` → "Buttons identical on every page").
+- [ ] One icon set, 16/20/24px, one stroke width, no emoji as UI icons (`style_audit.py` icon libraries, `responsive_check.js` icon check).
+- [ ] `node <skill>/scripts/check_all.js --root . --since <baseline>` prints ALL CHECKS PASS (pages behind login checked with `--storage`).
 
 **Visual**
 - [ ] All pages use the shared tokens; no new hard-coded colors/sizes introduced.

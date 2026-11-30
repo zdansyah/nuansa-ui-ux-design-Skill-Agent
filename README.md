@@ -40,6 +40,7 @@ nuansa-ui-ux-design/
 │   ├── admin-panel.md           # Layout sidebar/topbar, grup menu, dashboard bento, tabel, filter
 │   ├── style-presets.md         # 7 gaya: Clean Pro, Soft Bento, Mono + Accent, Status Pastel, Editorial Neutral, Soft Glass, Pastel Blocks
 │   ├── visual-fundamentals.md   # 5 dasar desain: grid + kelipatan 4/8, whitespace, hierarki, warna 60-30-10, maks 2 font
+│   ├── frameworks-and-libraries.md # Bootstrap, AdminLTE/Stisla/Mazer, Tailwind, shadcn, MUI, Ant, Vuetify, Element Plus, Filament, library ikon
 │   ├── reference-images.md      # Gambar referensi user: ambil "rasa"-nya, buang ramainya, tetap menarik
 │   ├── layout-system.md         # Logika tata letak rapi: grid, garis sejajar, split header, ritme spacing, anatomi kartu
 │   ├── landing-page.md          # Formula landing page: hero, stat strip, langkah, bento fitur + mini-demo, CTA, copywriting
@@ -55,6 +56,8 @@ nuansa-ui-ux-design/
 │   ├── ui-scroll.js             # Baris chip/tab yang di-scroll: chip aktif selalu kelihatan, fade di sisi yang tersembunyi
 │   └── theme.js / .css          # Engine tema runtime + panel pemilih warna (Theme.apply, Theme.mountPicker)
 ├── scripts/
+│   ├── check_all.js             # SATU perintah untuk semua cek → LULUS/GAGAL (cakupan halaman, alert, responsif, desain, tombol antar halaman)
+│   ├── login_state.js           # Login sekali, simpan sesi → halaman dashboard di balik login ikut dicek
 │   ├── find_pages.py            # Daftar SEMUA halaman (auth, sub-halaman dashboard, modal, tab, 404) → REDESIGN-CHECKLIST.md + cek akhir --verify
 │   ├── find_native_dialogs.py   # Cari semua alert/confirm/prompt di project
 │   ├── style_audit.py           # Ukur kekacauan styling (warna, font-size, inline style, !important)
@@ -114,6 +117,14 @@ web bisa diganti".
   (satu tombol utama, judul bertingkat), warna 60-30-10, dan maksimal 2 font dengan satu skala ukuran.
   `responsive_check.js` melaporkan misalnya "6 font family", "aksen menutupi 76% layar", atau
   "4 tombol utama bersaing", lengkap dengan contoh elemennya.
+- **Satu perintah, semua cek**: `check_all.js` menjalankan cek cakupan halaman, alert bawaan, responsif + desain di semua
+  route (halaman login/publik tanpa sesi, dashboard dengan sesi dari `login_state.js`), dan kesamaan tombol antar halaman,
+  lalu menampilkan LULUS/GAGAL. Situs HTML biasa langsung dijalankan otomatis.
+- **Pakai framework/template yang ada**: panduan mengubah tema Bootstrap, AdminLTE, Stisla, Mazer, Tailwind, shadcn/ui,
+  MUI, Ant Design, Vuetify, Element Plus, dan Filament dari sumber temanya, bukan menimpa style per halaman.
+- **Ikon seragam**: satu set ikon, ukuran 16/20/24, ketebalan garis sama, tanpa emoji sebagai ikon. Dicek otomatis.
+- **Jalur cepat**: perbaikan kecil, satu halaman, redesign penuh, atau web baru punya langkahnya masing-masing,
+  jadi tugas kecil tidak melewati proses panjang.
 - **Detail kecil ikut rapi**: label tombol tidak mepet ke border, tombol berdampingan sama tinggi, pasangan
   "Keranjang + Beli" di kartu sempit otomatis jadi ikon + tombol utama, baris chip yang di-scroll tidak
   kepotong di pinggir dan chip aktif selalu kelihatan. Semuanya dicek otomatis oleh `responsive_check.js`.

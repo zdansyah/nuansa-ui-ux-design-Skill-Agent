@@ -32,6 +32,7 @@
  *   - clipped text (overflow hidden without ellipsis)
  *   - touch targets smaller than 32px on widths <= 480
  *   - card text over 15 words (descriptions in cards/tiles are 1–2 lines; part of the text budget)
+ *   - icons: more than one icon set (or emoji as UI icons), > 3 icon sizes, > 2 stroke widths
  *   - button system: > 3 button heights or > 2 corner styles on a page, and across pages (site-wide
  *     summary at the end when 2+ pages are checked: login vs dashboard vs settings must match)
  *   - cramped controls: a button/chip label closer than ~25% of the control height to its edge, or
@@ -520,6 +521,61 @@ function inspect() {
   if (hSet.length > 3) out.design.issues.push(`buttons come in ${hSet.length} heights (${hSet.map((h) => `${h}px "${looks.find((l) => l.h === h).label}"`).join(', ')}) — use the control-height tokens: sm / default (/ lg)`);
   if (rSet.length > 2) out.design.issues.push(`buttons use ${rSet.length} corner styles (${rSet.map((x) => `${x} "${looks.find((l) => l.radius === x).label}"`).join(', ')}) — one radius for all buttons (pill or one --radius-control)`);
 
+  // Icons: one set, ≤ 3 sizes, ≤ 2 stroke widths, no emoji as UI icons (components.md → Icons).
+  const iconLibOf = (el) => {
+    const cls = (el.getAttribute('class') || '') + ' ';
+    if (el.tagName.toLowerCase() === 'svg') {
+      if (/\blucide\b/.test(cls)) return 'lucide';
+      if (/icon-tabler|tabler-icon/.test(cls)) return 'tabler';
+      if (/\bfeather\b/.test(cls)) return 'feather';
+      if (/\bsvg-inline--fa\b|\bfa-/.test(cls)) return 'font-awesome';
+      if (/\bph\b|phosphor/.test(cls)) return 'phosphor';
+      if (/\bbi\b|\bbi-/.test(cls)) return 'bootstrap-icons';
+      return null; // untagged inline SVG: can't tell its set
+    }
+    const ff = getComputedStyle(el).fontFamily.toLowerCase();
+    if (/\bfa[srlbd]?\b|\bfa-/.test(cls) || /awesome/.test(ff)) return 'font-awesome';
+    if (/\bbi\b|\bbi-/.test(cls) || /bootstrap-icons/.test(ff)) return 'bootstrap-icons';
+    if (/\bbx[sl]?\b|\bbx-/.test(cls) || /boxicons/.test(ff)) return 'boxicons';
+    if (/\bri-/.test(cls) || /remixicon/.test(ff)) return 'remixicon';
+    if (/\bti\b|\bti-/.test(cls) || /tabler/.test(ff)) return 'tabler';
+    if (/\bph\b|\bph-/.test(cls) || /phosphor/.test(ff)) return 'phosphor';
+    if (/material-(icons|symbols)/.test(cls) || /material (icons|symbols)/.test(ff)) return 'material';
+    if (/\bla[sbr]?\b|\bla-/.test(cls) || /line awesome/.test(ff)) return 'line-awesome';
+    if (/\bion-|ionicons/.test(cls) || el.tagName.toLowerCase() === 'ion-icon') return 'ionicons';
+    return null;
+  };
+  const iconEls = [...document.querySelectorAll('svg, i, span[class*="icon"], span[class*="material"], span[class*="bi-"], span[class*="fa-"], ion-icon')].filter((el) => {
+    if (el.closest('[data-no-design-check], .chart, [class*="chart"], figure, [class*="logo"], [class*="brand"]') || !visible(el)) return false;
+    if (el.tagName.toLowerCase() === 'svg' && (el.parentElement && el.parentElement.closest('svg'))) return false;
+    const r = el.getBoundingClientRect();
+    return r.width <= 40 && r.height <= 40 && r.width >= 8;
+  });
+  const libs = new Map(), iconSizes = new Map(), strokes = new Map();
+  for (const el of iconEls) {
+    const lib = iconLibOf(el);
+    if (lib) libs.set(lib, (libs.get(lib) || 0) + 1);
+    const isSvg = el.tagName.toLowerCase() === 'svg';
+    if (!isSvg && !lib) continue; // a random <i>/<span> that isn't an icon
+    const sz = Math.round(isSvg ? el.getBoundingClientRect().width : parseFloat(getComputedStyle(el).fontSize));
+    iconSizes.set(sz, (iconSizes.get(sz) || 0) + 1);
+    if (isSvg) {
+      const shape = el.querySelector('path, line, polyline, circle, rect, use') || el;
+      const cs = getComputedStyle(shape);
+      if (cs.stroke && cs.stroke !== 'none' && (cs.fill === 'none' || getComputedStyle(el).fill === 'none')) {
+        const sw = Math.round(parseFloat(cs.strokeWidth) * 4) / 4;
+        if (sw) strokes.set(sw, (strokes.get(sw) || 0) + 1);
+      }
+    }
+  }
+  const emoji = [...document.querySelectorAll('button, a, [role=button], nav li, th, .badge, [class*="status"]')].filter((el) => visible(el) && !el.closest('[data-no-design-check]') && /\p{Extended_Pictographic}/u.test(el.innerText || '')).slice(0, 5);
+  if (emoji.length) libs.set('emoji', emoji.length);
+  out.design.icons = { libs: Object.fromEntries(libs), sizes: [...iconSizes.keys()].sort((x, y) => x - y), strokes: [...strokes.keys()].sort((x, y) => x - y) };
+  if (libs.size > 1) out.design.issues.push(`icons from ${libs.size} sources (${[...libs.entries()].map(([k, n]) => `${k}×${n}`).join(', ')})${emoji.length ? ` — emoji in "${(emoji[0].innerText || '').trim().slice(0, 20)}"` : ''} — use one icon set everywhere`);
+  else if (emoji.length && iconEls.length) out.design.issues.push(`emoji used as UI icons (e.g. "${(emoji[0].innerText || '').trim().slice(0, 20)}") next to real icons — use the icon set`);
+  if (iconSizes.size > 3) out.design.issues.push(`icons in ${iconSizes.size} sizes (${out.design.icons.sizes.join(', ')}px) — use 16 / 20 / 24 (--icon-sm/md/lg)`);
+  if (strokes.size > 2) out.design.issues.push(`outline icons with ${strokes.size} stroke widths (${out.design.icons.strokes.join(', ')}) — one stroke width (1.5–2) everywhere`);
+
   // Heading hierarchy: sizes must step down h1 ≥ h2 ≥ h3, and h1 must stand out from body text.
   const hs = [...document.querySelectorAll('h1, h2, h3')].filter((h) => visible(h) && !skipDesign(h));
   const sizeOf = (el) => parseFloat(getComputedStyle(el).fontSize);
@@ -750,6 +806,11 @@ function inspect() {
       try {
         const resp = await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
         status = resp ? resp.status() : null;
+        // A protected page that bounced to the login form wasn't actually checked.
+        const finalUrl = page.url();
+        if (finalUrl !== url && /log-?in|sign-?in|masuk|auth/i.test(new URL(finalUrl).pathname) && !/log-?in|sign-?in|masuk|auth/i.test(new URL(url).pathname)) {
+          errors.push(`redirected to ${new URL(finalUrl).pathname} — this page needs a logged-in session: create one with login_state.js and pass --storage`);
+        }
       } catch (e) {
         errors.push('navigation: ' + e.message.split('\n')[0]);
       }

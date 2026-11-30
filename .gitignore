@@ -1,0 +1,14 @@
+# Python / Node caches
+__pycache__/
+*.pyc
+node_modules/
+
+# Outputs of the skill's scripts when run inside this repo
+ui-check/
+ui-before/
+ui-after/
+ui-report/
+responsive-report/
+
+# Login sessions from login_state.js (live cookies — never commit)
+.auth/

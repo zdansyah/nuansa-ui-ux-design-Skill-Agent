@@ -26,6 +26,7 @@ Rules that apply to all components:
 - Pagination
 - Empty, loading and error states
 - Navigation (public header)
+- Icons
 - Modern patterns (from current dashboard/app styles)
   - Segmented control & filter chips
   - Horizontal scroller edges (chips, tabs, categories)
@@ -131,7 +132,8 @@ Card footers ("Keranjang" + "Beli"), dialogs ("Batal" + "Simpan"), sticky bars. 
 ```
 ```css
 .actions { display: flex; gap: var(--space-2); }
-.actions > .btn { flex: 1 1 0; min-width: 0; }
+.actions > .btn { flex: 1 1 0; min-width: 0; overflow: hidden; }
+.btn__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* long labels truncate, never spill out */
 .actions > .icon-btn, .actions > .btn--icon { flex: none; }
 .card--actions { display: flex; flex-direction: column; container-type: inline-size; }
 .card--actions > .actions { margin-top: auto; padding-top: var(--space-3); }
@@ -375,6 +377,45 @@ On mobile show only prev / "3 / 16" / next.
 Footer: compact; group links in 2–4 columns that stack on mobile; copyright line small and muted.
 
 ---
+
+## Icons
+
+Mixed icons are one of the quickest ways to make a UI look assembled from parts. Rules:
+
+- **One icon set for the whole product.** Keep the set the project already uses most
+  (Lucide, Heroicons, Tabler, Phosphor, Material Symbols, Bootstrap Icons, Font Awesome);
+  for a new project, Lucide is a safe default. No second set "just for this one icon"; no
+  emoji as UI icons (fine in content, not in buttons, nav or status).
+- **One style.** Outline everywhere; a filled variant only for the active/selected state
+  (active tab, current nav item). Same corner style as the UI (rounded set for a round UI).
+- **Three sizes, as tokens**: `--icon-sm: 16px` (inside small buttons, inline with
+  14px text, table actions), `--icon-md: 20px` (buttons, nav, inputs), `--icon-lg: 24px`
+  (app bar, standalone icon buttons, empty states use 40–48px illustrations, not icons).
+- **One stroke width** for outline icons: 1.5–2px (e.g. Lucide `strokeWidth={1.75}`),
+  the same everywhere. Thin 1px icons next to 2px icons look like a mistake.
+- **Color = text color.** `stroke="currentColor"` / `fill="currentColor"`, muted for
+  secondary icons; the accent only on the active item. Status icons use status colors.
+- **Alignment**: icon + label gap 8px (6px in small controls), icon vertically centered
+  on the text's first line; icons in a list share one left edge.
+- **Purposeful only.** Icons for navigation, actions and status; not one on every label,
+  heading and paragraph (`content-clarity.md`).
+- **Accessibility**: decorative icons `aria-hidden="true"`; icon-only buttons get
+  `aria-label` and a familiar icon (search, close, menu, edit, trash, more); touch target
+  ≥ 40px even if the icon is 20px.
+
+```css
+:root { --icon-sm: 16px; --icon-md: 20px; --icon-lg: 24px; --icon-stroke: 1.75; }
+.icon { width: var(--icon-md); height: var(--icon-md); flex: none; stroke: currentColor; fill: none;
+  stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.icon--sm { width: var(--icon-sm); height: var(--icon-sm); }
+.icon--lg { width: var(--icon-lg); height: var(--icon-lg); }
+.btn--sm .icon { width: var(--icon-sm); height: var(--icon-sm); }
+```
+Self-hosted sprite (`<svg class="icon"><use href="#i-search"/></svg>`) or the set's
+framework package; tree-shake: only the icons you use. `responsive_check.js` flags pages
+that mix icon sets, use more than 3 icon sizes or more than 2 stroke widths;
+`style_audit.py` lists every icon library referenced in the project. Setup per library:
+`frameworks-and-libraries.md` → Icon libraries.
 
 ## Modern patterns (from current dashboard/app styles)
 
