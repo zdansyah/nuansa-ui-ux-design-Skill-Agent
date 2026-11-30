@@ -19,6 +19,7 @@
  *   --widths <list>      Default 375,1280 (fast). --full uses 375,768,1280,1440 + a11y + perf.
  *   --full               All widths, accessibility (axe) and performance.
  *   --stress             Add the stress pass (long text, big numbers).
+ *   --no-states          Skip state_check.js (forms, modals, data states, hover/focus).
  *   --out <dir>          Reports and screenshots (default: ui-check).
  *
  * Steps:
@@ -26,6 +27,7 @@
  *   2. Native dialogs    find_native_dialogs.py (0 alert/confirm/prompt in app code)
  *   3. Responsive + design, logged out   responsive_check.js on auth / public / error routes
  *   4. Responsive + design, logged in    responsive_check.js on dashboard / settings routes (with --storage)
+ *      + state_check.js on the same routes: empty-form validation, modals, empty/error/slow data, hover/focus
  *   5. Buttons across all pages          same heights and corners everywhere (logged-in and logged-out pages together)
  *   6. Style fragmentation (info)        style_audit.py summary
  * Exit code 0 only when every step passes. Dynamic routes (/produk/[id], /users/:id) are
@@ -51,6 +53,7 @@ function parseArgs(argv) {
     else if (k === '--widths') a.widths = next();
     else if (k === '--full') a.full = true;
     else if (k === '--stress') a.stress = true;
+    else if (k === '--no-states') a.noStates = true;
     else if (k === '--out') a.out = next();
     else if (k === '--paths') { while (argv[i + 1] && !argv[i + 1].startsWith('--')) a.paths.push(next()); }
     else if (k === '--help' || k === '-h') a.help = true;
@@ -177,6 +180,12 @@ function lastLine(out, re) {
       add(`Responsive + design (${label}, ${list.length} route${list.length > 1 ? 's' : ''})`, r.code === 0 ? 'PASS' : 'FAIL', lastLine(r.out, /issue\(s\) found|No issues found/).replace(/ — screenshots.*/, ''));
       const rep = path.join(out, key, 'report.json');
       if (fs.existsSync(rep)) reports.push(...JSON.parse(fs.readFileSync(rep, 'utf8')));
+      if (!args.noStates) {
+        const st = await runAsync(process.execPath, [path.join(HERE, 'state_check.js'), '--url', base, '--paths', ...list, '--out', path.join(out, `states-${key}`), ...(storage ? ['--storage', storage] : [])]);
+        const stLines = st.out.split('\n').filter((l) => /^✗|^\s{4}(?!\(info\))\S/.test(l)).slice(0, 40);
+        if (stLines.length) console.log(stLines.join('\n'));
+        add(`States & interactions (${label})`, st.code === 0 ? 'PASS' : 'FAIL', lastLine(st.out, /issue\(s\) found|No issues found/).replace(/ — state screenshots.*/, '') + ' — forms empty, modals, empty/error/loading data, hover/focus');
+      }
     }
     if (!args.storage && routes.some((p) => ['dashboard', 'settings'].includes(p.category))) {
       add('Pages behind login', 'INFO', 'checked without a session — if they redirected to login, create one with login_state.js and pass --storage');

@@ -57,6 +57,7 @@ nuansa-ui-ux-design/
 │   └── theme.js / .css          # Engine tema runtime + panel pemilih warna (Theme.apply, Theme.mountPicker)
 ├── scripts/
 │   ├── check_all.js             # SATU perintah untuk semua cek → LULUS/GAGAL (cakupan halaman, alert, responsif, desain, tombol antar halaman)
+│   ├── state_check.js           # Cek kondisi di luar "semua lancar": form kosong, modal, data kosong/error/lambat, hover & fokus
 │   ├── login_state.js           # Login sekali, simpan sesi → halaman dashboard di balik login ikut dicek
 │   ├── find_pages.py            # Daftar SEMUA halaman (auth, sub-halaman dashboard, modal, tab, 404) → REDESIGN-CHECKLIST.md + cek akhir --verify
 │   ├── find_native_dialogs.py   # Cari semua alert/confirm/prompt di project
@@ -122,6 +123,12 @@ web bisa diganti".
   lalu menampilkan LULUS/GAGAL. Situs HTML biasa langsung dijalankan otomatis.
 - **Pakai framework/template yang ada**: panduan mengubah tema Bootstrap, AdminLTE, Stisla, Mazer, Tailwind, shadcn/ui,
   MUI, Ant Design, Vuetify, Element Plus, dan Filament dari sumber temanya, bukan menimpa style per halaman.
+- **Semua kondisi dicek, bukan cuma saat semuanya lancar**: `state_check.js` mengirim form kosong (tanpa benar-benar
+  mengirim), membuka setiap modal di layar HP (muat? bisa ditutup Esc? fokus pindah?), memalsukan data kosong, API gagal,
+  dan API lambat untuk halaman yang mengambil data JSON, serta mengecek setiap tombol bereaksi saat disorot mouse dan
+  dipilih lewat keyboard. Request selain GET diblokir supaya aman.
+- **Hierarki dan ruang kosong terukur**: `responsive_check.js` menampilkan 3 elemen yang "pertama terlihat", memastikan judul
+  dan tombol utama ada di layar pertama, dan mengukur persentase ruang kosong dari screenshot (di bawah 35% = terlalu padat).
 - **Ikon seragam**: satu set ikon, ukuran 16/20/24, ketebalan garis sama, tanpa emoji sebagai ikon. Dicek otomatis.
 - **Jalur cepat**: perbaikan kecil, satu halaman, redesign penuh, atau web baru punya langkahnya masing-masing,
   jadi tugas kecil tidak melewati proses panjang.

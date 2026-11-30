@@ -6,6 +6,7 @@ connections and errors. A senior designer specifies every state; a clean UI stay
 in all of them.
 
 ## Contents
+- Check every state, not only the happy path
 - The state matrix (per component)
 - Page/data states
 - Content edge cases
@@ -15,6 +16,37 @@ in all of them.
 - Verify with the stress test
 
 ---
+
+## Check every state, not only the happy path
+
+Static screens hide most problems. A page checked only with full data where everything
+succeeds will still break for real users: an empty list that shows a blank box, a failed
+request with no message, a form that silently refuses to submit, a modal that runs off a
+phone screen, a button that gives no sign it was pressed. Prototyping teams find user-flow
+problems and missing interactions exactly here, before release. Check these on every page
+of the checklist:
+
+| State | What good looks like | Checked by |
+|---|---|---|
+| Button hover / focus / active | visible change on hover; a focus ring for keyboard; press feedback | `state_check.js` (hover + keyboard focus on every control) |
+| Button loading / disabled | spinner inside, same width, no double submit; disabled looks disabled and says why | manual (trigger a slow save) |
+| Clickable things | real `<button>`/`<a>`; no clickable `<div>`/`<span>` | `state_check.js` |
+| Labels | say what happens ("Simpan produk"), never "Klik di sini", "Submit", "OK" | `state_check.js` |
+| Form submitted empty | an inline message under every invalid field, focus on the first one, no `alert()` | `state_check.js` (never really submits) |
+| Form invalid value / server error | inline message in plain words; values kept | manual (wrong email, duplicate data) |
+| Form success | toast or inline confirmation, then the next sensible step | manual |
+| Loading | skeleton shaped like the final layout; no blank page, no layout jump | `state_check.js` (slow API) for JSON pages |
+| Empty data | a short message + the first action ("Belum ada pesanan. Buat pesanan") | `state_check.js` (empty API) for JSON pages |
+| Error | short message + "Coba lagi"; the rest of the page still works | `state_check.js` (API 500) for JSON pages |
+| No results for a filter/search | "Tidak ada hasil untuk 'xyz'" + clear filter | manual |
+| Modal / drawer / sheet | opens, fits 375px (scrolls inside), has a title, focus moves in, Esc closes, focus returns | `state_check.js` (screenshots at 375px) |
+| Notifications | success/error toasts for save, delete, send; undo where possible | `state_check.js` checks a toast system exists; trigger each action by hand |
+| Long content / big numbers | wraps or truncates, no overflow | `responsive_check.js --stress` |
+
+Server-rendered pages (Laravel, Django, PHP) have no JSON calls to intercept: check their
+empty and error states by hand (empty database or a filter with no results, a wrong id,
+the server's validation errors) and screenshot them. List each state you checked in the
+report.
 
 ## The state matrix (per component)
 

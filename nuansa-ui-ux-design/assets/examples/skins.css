@@ -70,7 +70,10 @@
 [data-skin="playful"] :is(h1, h2, .stat__value) { font-weight: 700; letter-spacing: -0.02em; }
 [data-skin="playful"] .btn, [data-skin="playful"] .chip { box-shadow: 0 3px 0 rgb(31 26 46 / .9); border: 2px solid var(--color-ink); }
 [data-skin="playful"] .btn:active, [data-skin="playful"] .chip:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(31 26 46 / .9); }
+/* the chunky shadow replaces the focus ring's box-shadow, so use an outline for keyboard focus */
+[data-skin="playful"] .btn:focus-visible, [data-skin="playful"] .chip:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
 [data-skin="playful"] .btn--secondary, [data-skin="playful"] .chip { background: var(--color-surface); }
+[data-skin="playful"] .btn--secondary:hover, [data-skin="playful"] .chip:hover:not([aria-selected="true"]) { background: var(--tint-lime); }
 [data-skin="playful"] .chip[aria-selected="true"] { background: var(--tint-violet); color: var(--color-ink); border-color: var(--color-ink); }
 [data-skin="playful"] .chip[aria-selected="true"] .count { background: var(--color-surface); color: var(--color-ink); }
 [data-skin="playful"] .stat:not(.stat--tint) { background: var(--tint-sky); }

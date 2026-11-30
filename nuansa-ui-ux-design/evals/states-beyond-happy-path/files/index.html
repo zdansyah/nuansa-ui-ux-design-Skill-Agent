@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pesanan</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; }
+  table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #ccc; padding: 6px; }
+  .btn { background: #2563eb; color: #fff; border: 0; padding: 8px 14px; }
+  #modal { display: none; position: fixed; top: 80px; left: 50%; width: 520px; margin-left: -260px; background: #fff; border: 1px solid #333; padding: 20px; }
+  .filter { cursor: pointer; padding: 4px 10px; background: #eee; margin-right: 4px; }
+</style>
+</head>
+<body>
+<h1>Data Pesanan</h1>
+<div><span class="filter" onclick="filter('semua')">Semua</span><span class="filter" onclick="filter('pending')">Pending</span><span class="filter" onclick="filter('lunas')">Lunas</span></div>
+<p><button class="btn" onclick="document.getElementById('modal').style.display='block'">Tambah</button></p>
+<table><thead><tr><th>No</th><th>Pelanggan</th><th>Total</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+<div id="modal">
+  <h3>Pesanan baru</h3>
+  <form id="f" onsubmit="return simpan(event)">
+    Pelanggan: <input name="pelanggan"><br><br>
+    Total: <input name="total"><br><br>
+    <button class="btn">Submit</button> <button type="button" onclick="document.getElementById('modal').style.display='none'">Tutup</button>
+  </form>
+</div>
+<script>
+  let data = [];
+  const rupiah = (n) => 'Rp' + n.toLocaleString('id-ID');
+  function render(list) {
+    document.getElementById('rows').innerHTML = list.map((o) => `<tr><td>${o.id}</td><td>${o.pelanggan}</td><td>${rupiah(o.total)}</td><td>${o.status}</td></tr>`).join('');
+  }
+  function filter(s) { render(s === 'semua' ? data : data.filter((o) => o.status === s)); }
+  function simpan(e) {
+    e.preventDefault();
+    const f = e.target;
+    if (!f.pelanggan.value || !f.total.value) { alert('Isi semua data!'); return false; }
+    data.push({ id: 'INV-00' + (data.length + 1), pelanggan: f.pelanggan.value, total: Number(f.total.value), status: 'pending' });
+    render(data); f.reset(); document.getElementById('modal').style.display = 'none';
+    alert('Berhasil disimpan');
+    return false;
+  }
+  fetch('api/orders.json').then((r) => r.json()).then((j) => { data = j.data; render(data); });
+</script>
+</body>
+</html>

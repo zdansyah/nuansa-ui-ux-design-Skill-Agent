@@ -205,7 +205,10 @@
   (function () {
     const btn = document.getElementById('themeBtn'), pop = document.getElementById('themePop');
     Theme.mountPicker(document.getElementById('appearance'));
-    const set = (open) => { pop.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+    const set = (open) => {
+      pop.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+      if (open) { const first = pop.querySelector('button, input, [tabindex="0"]'); if (first) first.focus(); } // keyboard users land inside the panel
+    };
     btn.addEventListener('click', (e) => { e.stopPropagation(); set(pop.hidden); });
     document.addEventListener('click', (e) => { if (!pop.hidden && !pop.contains(e.target)) set(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { set(false); btn.focus(); } });

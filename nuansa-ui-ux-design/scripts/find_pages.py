@@ -575,7 +575,7 @@ def scan_subviews(inv):
                 if not ident or ident.lower() in seen or re.search(r"(?i)(close|title|body|header|footer|content|label|backdrop|toggle|trigger|btn|button)$", ident):
                     continue
                 seen.add(ident.lower())
-                subs.append(f"{label}: `{ident}`")
+                subs.append(f"{label}: `{ident}` — opens, fits 375px, Esc closes, focus moves in")
         if not any(s.startswith(("Modal", "Dialog")) for s in subs) and MODAL_CLASS_RE.search(txt):
             subs.append("Modal(s): markup with a modal/drawer class")
         tabs = sorted(set(TAB_TARGET_RE.findall(txt)))
@@ -587,9 +587,9 @@ def scan_subviews(inv):
         elif TABLIST_RE.search(txt) or re.search(r"showTab\(|switchTab\(|setTab\(|activeTab|selectedTab|currentTab", txt):
             subs.append("Tabs: every tab panel")
         if re.search(r"<form\b|<Form\b|useForm\(|v-model", txt):
-            subs.append("Form: fields, validation errors, submit/loading state")
+            subs.append("Form: empty submit shows inline errors · loading button · success toast · server error")
         if re.search(r"<table\b|<Table\b|DataTable|v-data-table|el-table", txt):
-            subs.append("Table: empty, many rows, mobile layout")
+            subs.append("Table/list: loading · empty state · error + retry · many rows · mobile layout")
         p["subs"] = subs[:14]
 
 
@@ -701,6 +701,7 @@ def checklist(inv):
     out.append("")
     out.append("## Final verification\n")
     out.append("- [ ] `find_pages.py --verify` passes (no `[ ]` left, no page missing)")
+    out.append("- [ ] `state_check.js` clean on every route (empty forms, modals, empty/error/slow data, hover + focus)")
     statics = [p["route"] for p in pages if p["route"] and not re.search(r"[\[\]:{}<>$*]", p["route"])]
     if statics:
         shown = " ".join(sorted(set(statics))[:60])

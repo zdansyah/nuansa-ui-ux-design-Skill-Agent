@@ -8,8 +8,8 @@ direction and preset follows them (`design-direction.md` decides the look, not t
 | # | Rule | Concrete target | Checked by `responsive_check.js` |
 |---|---|---|---|
 | 1 | Grid + multiples of 4/8 | 12-col grid; spacing 4, 8, 12, 16, 24, 32, 48, 64… | off-scale spacing values, near-miss alignment |
-| 2 | Generous whitespace | card padding 16–24px; sections 64–128px apart on desktop | text budget, (screenshots) |
-| 3 | Visual hierarchy | one primary action per view; h1 > h2 > h3; title ≥ 1.5× body | competing primary buttons, heading order |
+| 2 | Generous whitespace | card padding 16–24px; sections 64–128px apart; ≥ 40% quiet space in the first screen | quiet space measured on the screenshot (< 35% = crowded), text budget |
+| 3 | Visual hierarchy | users get the key info, the main action and the supporting info without reading the page; one primary action; h1 > h2 > h3 | title and main action in the first screen, "seen first" top 3, competing primaries, heading order |
 | 4 | Color 60-30-10 | ~60% neutral, ~30% surfaces/tints/text, ~10% accent | accent share > 25%, > 2 accent hues |
 | 5 | 1–2 font families | one family (or heading + body pair); 6–8 sizes; 2–3 weights | families, sizes, weights |
 
@@ -41,8 +41,13 @@ Fix the most frequent first; they usually come from 2–3 old classes.
 
 ## 2. Whitespace
 
-Whitespace is what makes a page look expensive. Messy pages are usually *crowded*, not
-ugly.
+*Not every area has to be filled.* Planned empty space separates information and makes
+the screen comfortable. Whitespace is what makes a page look expensive; messy pages are
+usually *crowded*, not ugly.
+
+- Measured: `responsive_check.js` reports the share of **quiet space** in the first screen
+  (flat 16px blocks on the screenshot, empty tail below short pages ignored). Calm pages
+  measure 55–80%; dense ones 15–30%. Below 35% with real content is flagged.
 
 - Inside a group < between groups < between sections, each step ~2–3× larger
   (e.g. 8 → 16–24 → 64–96).
@@ -56,6 +61,14 @@ ugly.
 ## 3. Visual hierarchy
 
 The eye should know in one second: what is this page, what matters most, what do I do.
+Users get the most important information, the main action and the supporting information
+**without having to read the whole page**.
+
+- Measured: the page title must be in the first screen, and on desktop the main action
+  too. `responsive_check.js` prints **"seen first"**: the three most prominent elements
+  (size × weight × contrast, filled buttons and big images weigh more). Read it like a
+  user would: "1) Pesanan 2) Rp1,2 jt 3) Tambah pesanan" is right; "1) banner 2) KOPI
+  TERENAK!!! 3) Daftar member" means the hierarchy is upside down.
 
 - **One primary action per view** (filled accent button). Everything else is secondary
   (outline), ghost or a link. Repeating the same action in a list ("Beli" on every card)

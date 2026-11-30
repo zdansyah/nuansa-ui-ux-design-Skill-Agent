@@ -43,6 +43,12 @@ clean structure with little text is not.
 - **Small parts decide "rapi".** Breathing room in every control, one line per label,
   button pairs of equal height, one icon set at three sizes, scrolling rows that rest on
   the gutter and keep the selection in view (`references/components.md`).
+- **Usable, not just pretty.** Every button says what it does and reacts (hover, focus,
+  press, loading); every action gets a response (inline error, toast, empty or error
+  state); users never wonder what happened.
+- **Every state, not the happy path.** Check each page with empty data, a failed or slow
+  request, an empty form submit, every modal and every notification, not only when all
+  data is present and everything succeeds (`references/states-and-edge-cases.md`).
 - **Mobile is a layout.** Design for 360px first; nothing overflows, overlaps or needs
   pinch-zoom.
 - **Themeable by design.** Tokens make accent, dark mode, corners and density switchable
@@ -146,7 +152,9 @@ form field or break a submit handler.
    8pt spacing (cards 16px phones / 24px desktop, 24px between blocks, 12px between
    controls); tokens/components instead of one-off styles. Keep every `id`, `name`,
    `data-*`, form `action/method`, handler, route and CSRF token (grep before renaming a
-   class). Tick the page and its sub-items; run `responsive_check.js` after each batch.
+   class). Check the page's states (loading, empty, error, empty form submit, each modal,
+   notifications), then tick it and its sub-items; run `responsive_check.js` and
+   `state_check.js` after each batch.
 3. Accessibility while restyling (`references/accessibility.md`), data states for every
    page, performance budget (`references/performance.md`).
 
@@ -155,9 +163,11 @@ form field or break a submit handler.
 1. **One command for every check:**
    `node <skill>/scripts/check_all.js --root <root> [--url <base>] [--storage .auth/state.json] --since <baseline>`.
    It runs the coverage gate (`find_pages.py --verify`), the native-dialog scan,
-   `responsive_check.js` on every static route (logged out for auth/public/error, logged in
-   for dashboard/settings), the cross-page button comparison and a style summary, then
-   prints PASS/FAIL. Plain HTML is served automatically; other stacks need the app running.
+   `responsive_check.js` and `state_check.js` on every static route (logged out for
+   auth/public/error, logged in for dashboard/settings), the cross-page button comparison
+   and a style summary, then prints PASS/FAIL. `state_check.js` submits forms empty (never
+   for real), opens every modal at 375px, fakes empty/failed/slow data for pages that load
+   JSON, and checks hover and keyboard focus on every control; non-GET requests are blocked. Plain HTML is served automatically; other stacks need the app running.
    Pages behind login: `NUANSA_USER=… NUANSA_PASSWORD=… node <skill>/scripts/login_state.js
    --url <login-page>` with a test account from the user (keep `.auth/` out of git).
    Dynamic routes: re-run with `--paths` and real ids. Use `--full` before the final report
@@ -230,8 +240,11 @@ it isn't done.
 **Scripts** (`<skill>/scripts/`, run with `--help` for options)
 - `check_all.js` — every check, one command, PASS/FAIL (Phase 5)
 - `find_pages.py` — page inventory → `REDESIGN-CHECKLIST.md`; `--verify` coverage gate
-- `responsive_check.js` — screenshots at 4 widths; layout, design, text, icon, button,
-  number, a11y (axe), performance and stress checks; `--paths-file` reads the checklist
+- `responsive_check.js` — screenshots at 4 widths; layout, design, first screen
+  ("seen first"), quiet space, text, icon, button, number, a11y (axe), performance and
+  stress checks; `--paths-file` reads the checklist
+- `state_check.js` — states beyond the happy path: empty form submit, modals, empty /
+  error / slow data, hover and focus feedback, vague labels, clickable non-buttons
 - `login_state.js` — log in once, save the session for pages behind login
 - `find_native_dialogs.py` · `style_audit.py` — scans for Phase 1
 - `analyze_references.py` · `extract_colors.py` · `extract_design.js` — references, logos, URLs

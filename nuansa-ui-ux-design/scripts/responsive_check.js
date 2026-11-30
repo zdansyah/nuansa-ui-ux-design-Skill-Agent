@@ -32,6 +32,9 @@
  *   - clipped text (overflow hidden without ellipsis)
  *   - touch targets smaller than 32px on widths <= 480
  *   - card text over 15 words (descriptions in cards/tiles are 1–2 lines; part of the text budget)
+ *   - first screen: page title below the fold, main action not visible without scrolling (≥ 1024px);
+ *     reports the three most prominent elements ("seen first") and the share of quiet space
+ *     measured on the screenshot (< 35% with real content = crowded)
  *   - icons: more than one icon set (or emoji as UI icons), > 3 icon sizes, > 2 stroke widths
  *   - button system: > 3 button heights or > 2 corner styles on a page, and across pages (site-wide
  *     summary at the end when 2+ pages are checked: login vs dashboard vs settings must match)
@@ -174,6 +177,46 @@ function stressify() {
   }
   document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=number]):not([type=date]), textarea').forEach((i) => { try { i.value = `${LONG} ${LONG}`; } catch (e) { /* ignore */ } });
   return n;
+}
+
+// Runs inside the page: decode a PNG screenshot on a canvas and return the % of quiet blocks.
+async function measureQuiet(b64) {
+  const img = new Image();
+  img.src = 'data:image/png;base64,' + b64;
+  await img.decode();
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, w, h).data;
+  const g = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  const B = 16;
+  const rows = [];
+  for (let by = 0; by + B <= h; by += B) {
+    const row = [];
+    rows.push(row);
+    for (let bx = 0; bx + B <= w; bx += B) {
+      let edge = 0, sum = 0, sq = 0, n = 0;
+      for (let y = by; y < by + B; y++) {
+        for (let x = bx; x < bx + B; x++) {
+          const v = g[y * w + x];
+          sum += v; sq += v * v; n++;
+          if (x + 1 < w) edge += Math.abs(g[y * w + x + 1] - v);
+          if (y + 1 < h) edge += Math.abs(g[(y + 1) * w + x] - v);
+        }
+      }
+      const mean = sum / n, sd = Math.sqrt(Math.max(0, sq / n - mean * mean));
+      row.push(edge / n < 3 && sd < 5);
+    }
+  }
+  // Ignore the empty tail below the last content row (short pages aren't "airy" because they end early).
+  let last = rows.length - 1;
+  while (last > 0 && rows[last].every(Boolean)) last--;
+  let quiet = 0, total = 0;
+  for (let r = 0; r <= Math.min(rows.length - 1, last + 1); r++) for (const q of rows[r]) { total++; if (q) quiet++; }
+  return total ? Math.round((quiet / total) * 100) : null;
 }
 
 function slug(s) {
@@ -497,6 +540,20 @@ function inspect() {
     if (accentFill || inkFill) primaries.add(label);
   }
   out.design.primaries = [...primaries];
+  {
+    const all2 = [];
+    for (const el of boxed) {
+      const label = (el.innerText || '').trim().toLowerCase();
+      const rr = el.getBoundingClientRect();
+      if (!label || rr.bottom <= 0 || rr.right <= 0 || el.matches('[role=tab], [aria-selected], [aria-pressed], .chip, .skip-link, [href="#main"], [href="#content"]') || el.closest('nav, [role=tablist], table, footer, dialog, [role=dialog]')) continue;
+      const cs = getComputedStyle(el);
+      const c = parseRgb(cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor);
+      if (!c || c.a < 0.9) continue;
+      const me = hsl(c), around = hsl(paintOf(el.parentElement) || { r: 255, g: 255, b: 255 });
+      if ((me.s >= 0.3 && me.l > 0.15 && me.l < 0.85 && (around.s < 0.3 || Math.abs(me.h - around.h) > 20)) || Math.abs(me.l - around.l) > 0.45) all2.push(label);
+    }
+    out.design.primariesAll = all2;
+  }
   if (primaries.size > 2) out.design.issues.push(`${primaries.size} different filled/primary buttons in the first screen (${[...primaries].slice(0, 5).map((t) => `"${t}"`).join(', ')}) — one primary action per view; make the rest secondary/ghost`);
 
   // Button system: text buttons (not chips/tabs/icon-only) should come in ≤ 3 heights and ≤ 2
@@ -575,6 +632,47 @@ function inspect() {
   else if (emoji.length && iconEls.length) out.design.issues.push(`emoji used as UI icons (e.g. "${(emoji[0].innerText || '').trim().slice(0, 20)}") next to real icons — use the icon set`);
   if (iconSizes.size > 3) out.design.issues.push(`icons in ${iconSizes.size} sizes (${out.design.icons.sizes.join(', ')}px) — use 16 / 20 / 24 (--icon-sm/md/lg)`);
   if (strokes.size > 2) out.design.issues.push(`outline icons with ${strokes.size} stroke widths (${out.design.icons.strokes.join(', ')}) — one stroke width (1.5–2) everywhere`);
+
+  // First screen (hierarchy): what users see before scrolling. The page title and the main
+  // action should be there; the three most prominent elements are reported so the order can
+  // be judged ("judul → angka utama → tombol utama", not "banner → banner → teks").
+  const vhNow = window.innerHeight;
+  const inFirst = (r) => r.bottom > 0 && r.top < vhNow && r.right > 0 && r.left < vw;
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const contrastOf = (a, b2) => { const x = lum(a), y = lum(b2); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const cands = [];
+  for (const el of document.querySelectorAll('h1, h2, h3, p, span, strong, b, div, a, button, img, svg, video, [role=img]')) {
+    if (!visible(el) || el.closest('[data-no-design-check], nav, header nav, [aria-hidden="true"]')) continue;
+    const r = el.getBoundingClientRect();
+    if (!inFirst(r)) continue;
+    const tag = el.tagName.toLowerCase();
+    let weight = 0, label = '';
+    if (/^(img|svg|video)$/.test(tag) || el.getAttribute('role') === 'img') {
+      const area = Math.min(r.width, vw) * Math.min(r.height, vhNow);
+      if (area < vw * vhNow * 0.06 || (tag === 'svg' && el.closest('button, a'))) continue;
+      weight = area / 900; // a big picture competes with a heading
+      label = tag === 'img' ? `image${el.alt ? ` "${el.alt.slice(0, 24)}"` : ''}` : tag;
+    } else {
+      const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').trim();
+      if (!own || own.length < 2) continue;
+      const cs = getComputedStyle(el);
+      const fs = parseFloat(cs.fontSize), fw = Number(cs.fontWeight) || 400;
+      const fg = parseRgb(cs.color) || { r: 0, g: 0, b: 0 };
+      const bg = paintOf(el) || { r: 255, g: 255, b: 255 };
+      weight = fs * fs * (fw >= 600 ? 1.35 : fw >= 500 ? 1.15 : 1) * Math.min(contrastOf(fg, bg), 12) / 12;
+      const fillC = parseRgb(cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor);
+      if (/^(button|a)$/.test(tag) && fillC && fillC.a > 0.9 && contrastOf(fillC, paintOf(el.parentElement) || bg) > 2) weight *= 1.8; // filled buttons pop
+      label = `${tag} "${own.replace(/\s+/g, ' ').slice(0, 30)}"`;
+    }
+    cands.push({ weight, label, el });
+  }
+  cands.sort((x, y) => y.weight - x.weight);
+  const top = [];
+  for (const c of cands) { if (top.some((t) => t.el.contains(c.el) || c.el.contains(t.el))) continue; top.push(c); if (top.length === 3) break; }
+  out.design.firstScreen = top.map((t) => t.label);
+  const h1el = [...document.querySelectorAll('h1')].find((h) => visible(h) && !skipDesign(h));
+  if (h1el && h1el.getBoundingClientRect().top >= vhNow) out.design.issues.push(`the page title (h1 "${h1el.innerText.trim().slice(0, 30)}") is below the first screen — users should see where they are without scrolling`);
+  if (vw >= 1024 && out.design.primariesAll && out.design.primariesAll.length && !primaries.size) out.design.issues.push(`the main action ("${out.design.primariesAll[0]}") is not visible without scrolling — move it into the page header or hero`);
 
   // Heading hierarchy: sizes must step down h1 ≥ h2 ≥ h3, and h1 must stand out from body text.
   const hs = [...document.querySelectorAll('h1, h2, h3')].filter((h) => visible(h) && !skipDesign(h));
@@ -817,6 +915,17 @@ function inspect() {
       await page.waitForTimeout(args.wait);
       let result = { overflowPx: 0, overflowing: [], overlaps: [], clipped: [], smallTargets: [] };
       try { result = await page.evaluate(inspect); } catch (e) { errors.push('inspect: ' + e.message); }
+      // Whitespace as the eye sees it: share of quiet 16×16 blocks (no edges, flat color) in the
+      // first screen, measured on a screenshot — same idea as analyze_references.py.
+      try {
+        const shotBuf = await page.screenshot({ fullPage: false });
+        const quiet = await page.evaluate(measureQuiet, shotBuf.toString('base64'));
+        if (result.design && quiet != null) {
+          result.design.whitespace = quiet;
+          const wordsOnPage = result.text ? result.text.firstViewportWords : 0;
+          if (quiet < 35 && wordsOnPage > 25) result.design.issues.push(`crowded first screen: only ${quiet}% quiet space (aim ≥ 40%) — fewer elements per screen, shorter text, bigger gaps between groups, fewer borders/colors`);
+        }
+      } catch (e) { /* screenshot-less environments: skip */ }
       const shot = path.join(args.out, `${slug(url)}-${width}.png`);
       await page.screenshot({ path: shot, fullPage: args.fullPage }).catch(() => {});
       // Performance (first width only).
@@ -905,6 +1014,7 @@ function inspect() {
         d.issues.forEach((m) => console.log(`    ${dtag}design: ${m}`));
         const c = d.colors ? ` · colors in first screen: ${d.colors.neutral}% neutral / ${d.colors.tint}% tint / ${d.colors.accent}% accent` : '';
         console.log(`    (info) type: ${d.families.filter((f) => !/awesome|icon/.test(f.family)).map((f) => f.family).join(' + ') || '—'} · ${d.sizes.length} sizes · weights ${d.weights.join('/')}${c}`);
+        if (d.firstScreen && d.firstScreen.length) console.log(`    (info) seen first: ${d.firstScreen.map((t, i) => `${i + 1}) ${t}`).join('  ')}${d.whitespace != null ? ` · empty space ${d.whitespace}%` : ''}`);
       }
       (result.misaligned || []).slice(0, 8).forEach((o) => console.log(`    near-miss ${o.edge} edge: ${o.el} at x=${o.x} is ${o.off}px off the x=${o.line} line shared by ${o.lineCount} elements`));
       if (result.alignmentLines) console.log(`    (info) distinct left edges: ${result.alignmentLines} — fewer = tidier`);
