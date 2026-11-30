@@ -47,6 +47,30 @@ FRAMEWORK_HINTS = {
     "font-awesome": re.compile(r"font-?awesome", re.I),
     "jquery-ui": re.compile(r"jquery-ui(?:\.min)?\.css", re.I),
     "adminlte": re.compile(r"adminlte", re.I),
+    "stisla": re.compile(r"stisla", re.I),
+    "mazer": re.compile(r"mazer", re.I),
+    "sb-admin": re.compile(r"sb-admin", re.I),
+    "mui": re.compile(r"@mui/material|@material-ui/core", re.I),
+    "antd": re.compile(r"from ['\"]antd['\"]|antd/dist", re.I),
+    "shadcn": re.compile(r"@/components/ui/|components\.json.*shadcn", re.I),
+    "vuetify": re.compile(r"from ['\"]vuetify|vuetify/styles", re.I),
+    "element-plus": re.compile(r"element-plus", re.I),
+    "filament": re.compile(r"Filament\\|filament/filament", re.I),
+}
+# Icon libraries: more than one in a project means mixed icon styles (components.md → Icons).
+ICON_HINTS = {
+    "font-awesome": re.compile(r"font-?awesome|\bfa[srlbd]?\s+fa-[\w-]+|\bfa-(?:solid|regular|brands)\b|@fortawesome", re.I),
+    "bootstrap-icons": re.compile(r"bootstrap-icons|\bbi\s+bi-[\w-]+|\bbi-(?:house|person|gear|search|plus|trash|pencil|x|check)[\w-]*", re.I),
+    "material-icons": re.compile(r"material-icons|material-symbols|@mui/icons-material|<mat-icon\b", re.I),
+    "lucide": re.compile(r"lucide", re.I),
+    "heroicons": re.compile(r"heroicons", re.I),
+    "tabler-icons": re.compile(r"tabler-icons|@tabler/icons|\bti\s+ti-[\w-]+", re.I),
+    "phosphor": re.compile(r"phosphor-icons|@phosphor-icons|\bph\s+ph-[\w-]+", re.I),
+    "feather": re.compile(r"feather-icons|data-feather=", re.I),
+    "boxicons": re.compile(r"boxicons|\bbx\s+bx[sl]?-[\w-]+", re.I),
+    "remixicon": re.compile(r"remixicon|\bri-[\w-]+-(?:line|fill)\b", re.I),
+    "ionicons": re.compile(r"ionicons|<ion-icon\b", re.I),
+    "line-awesome": re.compile(r"line-awesome|\bla[sbr]?\s+la-[\w-]+", re.I),
 }
 
 
@@ -106,6 +130,7 @@ def audit(root):
     inline_styles = Counter()
     tw_arbitrary = Counter()
     frameworks = defaultdict(set)
+    icons = defaultdict(set)
     files_scanned = 0
 
     for path, ext in walk(root):
@@ -153,6 +178,10 @@ def audit(root):
         for fw, rx in FRAMEWORK_HINTS.items():
             if rx.search(text):
                 frameworks[fw].add(rel)
+        if not is_style or "@font-face" in text or "@import" in text:
+            for lib, rx in ICON_HINTS.items():
+                if rx.search(text):
+                    icons[lib].add(rel)
 
     return {
         "files_scanned": files_scanned,
@@ -168,7 +197,8 @@ def audit(root):
         "inline_style_total": sum(inline_styles.values()),
         "inline_styles_by_file": inline_styles.most_common(),
         "tailwind_arbitrary_values": tw_arbitrary.most_common(),
-        "frameworks": {k: sorted(v)[:10] for k, v in frameworks.items()},
+        "frameworks": {k: sorted(v)[:10] for k, v in frameworks.items() if k != "font-awesome"},
+        "icon_libraries": {k: {"files": len(v), "examples": sorted(v)[:5]} for k, v in sorted(icons.items(), key=lambda kv: -len(kv[1]))},
     }
 
 
@@ -215,6 +245,18 @@ def main():
         css_fw = [f for f in r["frameworks"] if f in ("bootstrap", "tailwind", "bulma", "foundation", "materialize")]
         if len(css_fw) > 1:
             print(f"  ⚠ Multiple CSS frameworks ({', '.join(css_fw)}) — pick one as the base.")
+        ui_libs = [f for f in r["frameworks"] if f in ("mui", "antd", "shadcn", "vuetify", "element-plus")]
+        if len(ui_libs) > 1:
+            print(f"  ⚠ Multiple component libraries ({', '.join(ui_libs)}) — theme one, plan to phase out the rest.")
+        print("  Theme them at the source (variables/theme config), not per page: references/frameworks-and-libraries.md")
+    if r["icon_libraries"]:
+        libs = r["icon_libraries"]
+        print(f"\nIcon libraries: {len(libs)}")
+        for lib, info in libs.items():
+            print(f"  {lib}: {info['files']} file(s), e.g. {', '.join(info['examples'][:3])}")
+        if len(libs) > 1:
+            keep = next(iter(libs))
+            print(f"  ⚠ Mixed icon sets — keep one ({keep} is used most) and replace the others (components.md → Icons).")
 
 
 if __name__ == "__main__":

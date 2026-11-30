@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Masuk - TokoKu</title><link rel="stylesheet" href="css/style.css"></head>
+<body style="background:#2c3e50">
+<div class="box" style="width:350px;margin:80px auto">
+  <h2 style="text-align:center">LOGIN KE AKUN ANDA</h2>
+  <p style="font-size:12px;color:#888">Silakan masukkan email dan password Anda yang sudah terdaftar untuk masuk ke dalam aplikasi TokoKu.</p>
+  <form id="loginForm" action="dashboard/index.html" method="get" onsubmit="return cek()">
+    Email:<br><input type="email" name="email" id="email" style="width:95%;padding:5px"><br><br>
+    Password:<br><input type="password" name="password" id="password" style="width:95%;padding:5px"><br><br>
+    <input type="checkbox" name="remember"> Ingat saya<br><br>
+    <button class="btn" type="submit" style="width:100%">MASUK</button>
+  </form>
+  <p style="font-size:12px"><a href="forgot-password.html">Lupa password?</a> | <a href="register.html">Belum punya akun? Daftar disini</a></p>
+</div>
+<script>function cek() { if (!document.getElementById('email').value || !document.getElementById('password').value) { alert('Email dan password wajib diisi!'); return false; } return true; }</script>
+</body></html>

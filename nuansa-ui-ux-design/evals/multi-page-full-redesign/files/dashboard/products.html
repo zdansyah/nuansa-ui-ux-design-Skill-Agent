@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Produk - TokoKu</title><link rel="stylesheet" href="../css/style.css"><script src="../js/app.js"></script></head><body>
+<div class="sidebar"><a href="index.html">Dashboard</a><a href="orders.html">Pesanan</a><a href="products.html">Produk</a><a href="customers.html">Pelanggan</a><a href="settings.html">Pengaturan</a><a href="../login.html">Keluar</a></div>
+<div class="main">
+<div class="box"><h2 style="display:inline">Data Produk</h2> <button class="btn-green" style="float:right" onclick="openModal('modalTambah')">+ Tambah Produk Baru</button>
+<p>Berikut adalah daftar semua produk yang ada di toko Anda beserta harga dan jumlah stok yang tersedia saat ini.</p>
+<table><tr><th>Nama</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr>
+<tr><td>Kopi Bubuk 250g</td><td>Rp 35000</td><td>12</td><td><button class="btn" onclick="openModal('modalEdit')">Edit</button> <button class="btn-red" onclick="hapus('#hapus-produk-1')">Hapus</button></td></tr>
+<tr><td>Gula Aren 1kg</td><td>Rp 28000</td><td style="color:red;font-weight:bold">2</td><td><button class="btn" onclick="openModal('modalEdit')">Edit</button> <button class="btn-red" onclick="hapus('#hapus-produk-2')">Hapus</button></td></tr></table></div>
+<div class="modal" id="modalTambah"><h3>Tambah Produk</h3><form action="#simpan-produk" method="get">Nama: <input name="nama" required><br>Harga: <input name="harga" type="number" required><br>Stok: <input name="stok" type="number"><br><button class="btn">Simpan</button> <button type="button" class="btn-red" onclick="closeModal('modalTambah')">Batal</button></form></div>
+<div class="modal" id="modalEdit"><h3>Edit Produk</h3><form action="#update-produk" method="get">Nama: <input name="nama"><br>Harga: <input name="harga" type="number"><br><button class="btn">Update</button> <button type="button" class="btn-red" onclick="closeModal('modalEdit')">Tutup</button></form></div>
+</div></body></html>

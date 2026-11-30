@@ -97,6 +97,18 @@ Record findings as `page — problem — fix`, not as a wall of ticks.
 
 Do not report done until each is true or explicitly called out as unverified.
 
+**Coverage**
+- [ ] `find_pages.py --verify REDESIGN-CHECKLIST.md --since <baseline>` passes.
+- [ ] Auth pages (login, register, forgot/reset password, verify) use the new design.
+- [ ] Every dashboard sub-page, tab panel, modal and drawer uses the new design.
+- [ ] Settings/profile, empty states, 404 and error pages use the new design.
+- [ ] Buttons look the same on every page (`check_all.js` → "Buttons identical on every page").
+- [ ] `state_check.js` clean on every route: empty-form validation, modals, empty/error/slow data, hover + focus, no clickable `<div>`s, no vague labels.
+- [ ] Server-rendered pages: empty, error and no-results states checked by hand and screenshotted.
+- [ ] "Seen first" in `responsive_check.js` matches the page's purpose (title → key info → main action); quiet space ≥ 40%.
+- [ ] One icon set, 16/20/24px, one stroke width, no emoji as UI icons (`style_audit.py` icon libraries, `responsive_check.js` icon check).
+- [ ] `node <skill>/scripts/check_all.js --root . --since <baseline>` prints ALL CHECKS PASS (pages behind login checked with `--storage`).
+
 **Visual**
 - [ ] All pages use the shared tokens; no new hard-coded colors/sizes introduced.
 - [ ] All pages use the shared components; one look per component type.

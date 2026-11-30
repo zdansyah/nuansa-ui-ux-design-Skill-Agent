@@ -43,7 +43,8 @@ Verify with `scripts/responsive_check.js`, which reports a text budget per page.
 |---|---|---|
 | App screen, first viewport (375px) | aim ≤ 60 words (checker flags > 80) | 120–250 |
 | Landing hero (headline + subtext + CTA) | ≤ 30 words | 60+ |
-| Card | 1 title + ≤ 1 meta line + ≤ 1 short line of body | a paragraph |
+| Card | 1 title + ≤ 1 meta line + ≤ 1 short line of body; description ≤ 15 words / 2 lines (checker flags > 15) | a paragraph |
+| Page intro under the title | none, or 1 line ≤ 12 words | "Selamat datang di halaman…" paragraph |
 | Paragraph in UI (not articles) | ≤ 25–30 words, ≤ 2 lines on mobile | 50–80 words |
 | Heading | ≤ 8 words | full sentences |
 | Button | ≤ 3 words / ≤ 20 characters | "Klik di sini untuk melanjutkan" |

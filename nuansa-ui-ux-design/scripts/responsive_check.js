@@ -10,6 +10,8 @@
  * Options:
  *   --url <base>         Base URL (http(s):// or file://). Required.
  *   --paths <p...>       Paths joined to the base URL (default: just the base URL).
+ *   --paths-file <file>  Read paths from a file: one per line, or the "--paths …" line of the
+ *                        REDESIGN-CHECKLIST.md written by find_pages.py (checks every route).
  *   --widths <list>      Comma-separated viewport widths (default: 375,768,1280,1440).
  *   --height <px>        Viewport height (default: 900).
  *   --out <dir>          Output dir for screenshots + report.json (default: ./responsive-report).
@@ -29,6 +31,13 @@
  *   - overlapping interactive elements (buttons/links/inputs covering each other)
  *   - clipped text (overflow hidden without ellipsis)
  *   - touch targets smaller than 32px on widths <= 480
+ *   - card text over 15 words (descriptions in cards/tiles are 1–2 lines; part of the text budget)
+ *   - first screen: page title below the fold, main action not visible without scrolling (≥ 1024px);
+ *     reports the three most prominent elements ("seen first") and the share of quiet space
+ *     measured on the screenshot (< 35% with real content = crowded)
+ *   - icons: more than one icon set (or emoji as UI icons), > 3 icon sizes, > 2 stroke widths
+ *   - button system: > 3 button heights or > 2 corner styles on a page, and across pages (site-wide
+ *     summary at the end when 2+ pages are checked: login vs dashboard vs settings must match)
  *   - cramped controls: a button/chip label closer than ~25% of the control height to its edge, or
  *     wrapping to two lines; side-by-side controls with different heights
  *   - design discipline: > 2 font families (mono for code/numbers exempt), > 8 font sizes, > 4 weights,
@@ -77,6 +86,13 @@ function parseArgs(argv) {
     const next = () => argv[++i];
     if (k === '--url') a.url = next();
     else if (k === '--paths') { while (argv[i + 1] && !argv[i + 1].startsWith('--')) a.paths.push(next()); }
+    else if (k === '--paths-file') {
+      const f = next();
+      const txt = fs.readFileSync(f, 'utf8');
+      // A plain list (one path per line) or a REDESIGN-CHECKLIST.md: take its "--paths …" line.
+      const m = txt.match(/--paths ([^`\n]+)/);
+      (m ? m[1].trim().split(/\s+/) : txt.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))).forEach((p) => a.paths.push(p));
+    }
     else if (k === '--widths') a.widths = next().split(',').map(Number).filter(Boolean);
     else if (k === '--height') a.height = Number(next());
     else if (k === '--out') a.out = next();
@@ -161,6 +177,46 @@ function stressify() {
   }
   document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=number]):not([type=date]), textarea').forEach((i) => { try { i.value = `${LONG} ${LONG}`; } catch (e) { /* ignore */ } });
   return n;
+}
+
+// Runs inside the page: decode a PNG screenshot on a canvas and return the % of quiet blocks.
+async function measureQuiet(b64) {
+  const img = new Image();
+  img.src = 'data:image/png;base64,' + b64;
+  await img.decode();
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, w, h).data;
+  const g = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  const B = 16;
+  const rows = [];
+  for (let by = 0; by + B <= h; by += B) {
+    const row = [];
+    rows.push(row);
+    for (let bx = 0; bx + B <= w; bx += B) {
+      let edge = 0, sum = 0, sq = 0, n = 0;
+      for (let y = by; y < by + B; y++) {
+        for (let x = bx; x < bx + B; x++) {
+          const v = g[y * w + x];
+          sum += v; sq += v * v; n++;
+          if (x + 1 < w) edge += Math.abs(g[y * w + x + 1] - v);
+          if (y + 1 < h) edge += Math.abs(g[(y + 1) * w + x] - v);
+        }
+      }
+      const mean = sum / n, sd = Math.sqrt(Math.max(0, sq / n - mean * mean));
+      row.push(edge / n < 3 && sd < 5);
+    }
+  }
+  // Ignore the empty tail below the last content row (short pages aren't "airy" because they end early).
+  let last = rows.length - 1;
+  while (last > 0 && rows[last].every(Boolean)) last--;
+  let quiet = 0, total = 0;
+  for (let r = 0; r <= Math.min(rows.length - 1, last + 1); r++) for (const q of rows[r]) { total++; if (q) quiet++; }
+  return total ? Math.round((quiet / total) * 100) : null;
 }
 
 function slug(s) {
@@ -484,7 +540,139 @@ function inspect() {
     if (accentFill || inkFill) primaries.add(label);
   }
   out.design.primaries = [...primaries];
+  {
+    const all2 = [];
+    for (const el of boxed) {
+      const label = (el.innerText || '').trim().toLowerCase();
+      const rr = el.getBoundingClientRect();
+      if (!label || rr.bottom <= 0 || rr.right <= 0 || el.matches('[role=tab], [aria-selected], [aria-pressed], .chip, .skip-link, [href="#main"], [href="#content"]') || el.closest('nav, [role=tablist], table, footer, dialog, [role=dialog]')) continue;
+      const cs = getComputedStyle(el);
+      const c = parseRgb(cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor);
+      if (!c || c.a < 0.9) continue;
+      const me = hsl(c), around = hsl(paintOf(el.parentElement) || { r: 255, g: 255, b: 255 });
+      if ((me.s >= 0.3 && me.l > 0.15 && me.l < 0.85 && (around.s < 0.3 || Math.abs(me.h - around.h) > 20)) || Math.abs(me.l - around.l) > 0.45) all2.push(label);
+    }
+    out.design.primariesAll = all2;
+  }
   if (primaries.size > 2) out.design.issues.push(`${primaries.size} different filled/primary buttons in the first screen (${[...primaries].slice(0, 5).map((t) => `"${t}"`).join(', ')}) — one primary action per view; make the rest secondary/ghost`);
+
+  // Button system: text buttons (not chips/tabs/icon-only) should come in ≤ 3 heights and ≤ 2
+  // corner styles. More means each page/section styled its own buttons. Also collected for the
+  // site-wide comparison at the end of the run (login vs dashboard vs settings…).
+  const looks = [];
+  const btnEls = [...boxed, ...document.querySelectorAll('input[type=submit], input[type=button]')].filter((el) => visible(el) && !skipDesign(el));
+  for (const el of new Set(btnEls)) {
+    if (el.matches('[role=tab], [role=radio], [role=switch], [role=option], [role=menuitem], [aria-selected], .chip, .tab, .nav-link, .page-link') || el.closest('[role=tablist], [role=radiogroup], .seg, .chips, nav, .pagination')) continue;
+    const label = (el.value || el.innerText || '').trim();
+    if (!label) continue;
+    const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    if (r.height < 24 || r.height > 64) continue;
+    const h = Math.round(r.height / 2) * 2;
+    const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+    const radius = rad >= r.height / 2 - 1 ? 'pill' : rad <= 1 ? 'square' : `${Math.round(rad)}px`;
+    looks.push({ h, radius, fs: Math.round(parseFloat(cs.fontSize)), label: label.slice(0, 24) });
+  }
+  out.design.buttons = looks;
+  const hSet = [...new Set(looks.map((l) => l.h))].sort((x, y) => x - y);
+  const rSet = [...new Set(looks.map((l) => l.radius))];
+  if (hSet.length > 3) out.design.issues.push(`buttons come in ${hSet.length} heights (${hSet.map((h) => `${h}px "${looks.find((l) => l.h === h).label}"`).join(', ')}) — use the control-height tokens: sm / default (/ lg)`);
+  if (rSet.length > 2) out.design.issues.push(`buttons use ${rSet.length} corner styles (${rSet.map((x) => `${x} "${looks.find((l) => l.radius === x).label}"`).join(', ')}) — one radius for all buttons (pill or one --radius-control)`);
+
+  // Icons: one set, ≤ 3 sizes, ≤ 2 stroke widths, no emoji as UI icons (components.md → Icons).
+  const iconLibOf = (el) => {
+    const cls = (el.getAttribute('class') || '') + ' ';
+    if (el.tagName.toLowerCase() === 'svg') {
+      if (/\blucide\b/.test(cls)) return 'lucide';
+      if (/icon-tabler|tabler-icon/.test(cls)) return 'tabler';
+      if (/\bfeather\b/.test(cls)) return 'feather';
+      if (/\bsvg-inline--fa\b|\bfa-/.test(cls)) return 'font-awesome';
+      if (/\bph\b|phosphor/.test(cls)) return 'phosphor';
+      if (/\bbi\b|\bbi-/.test(cls)) return 'bootstrap-icons';
+      return null; // untagged inline SVG: can't tell its set
+    }
+    const ff = getComputedStyle(el).fontFamily.toLowerCase();
+    if (/\bfa[srlbd]?\b|\bfa-/.test(cls) || /awesome/.test(ff)) return 'font-awesome';
+    if (/\bbi\b|\bbi-/.test(cls) || /bootstrap-icons/.test(ff)) return 'bootstrap-icons';
+    if (/\bbx[sl]?\b|\bbx-/.test(cls) || /boxicons/.test(ff)) return 'boxicons';
+    if (/\bri-/.test(cls) || /remixicon/.test(ff)) return 'remixicon';
+    if (/\bti\b|\bti-/.test(cls) || /tabler/.test(ff)) return 'tabler';
+    if (/\bph\b|\bph-/.test(cls) || /phosphor/.test(ff)) return 'phosphor';
+    if (/material-(icons|symbols)/.test(cls) || /material (icons|symbols)/.test(ff)) return 'material';
+    if (/\bla[sbr]?\b|\bla-/.test(cls) || /line awesome/.test(ff)) return 'line-awesome';
+    if (/\bion-|ionicons/.test(cls) || el.tagName.toLowerCase() === 'ion-icon') return 'ionicons';
+    return null;
+  };
+  const iconEls = [...document.querySelectorAll('svg, i, span[class*="icon"], span[class*="material"], span[class*="bi-"], span[class*="fa-"], ion-icon')].filter((el) => {
+    if (el.closest('[data-no-design-check], .chart, [class*="chart"], figure, [class*="logo"], [class*="brand"]') || !visible(el)) return false;
+    if (el.tagName.toLowerCase() === 'svg' && (el.parentElement && el.parentElement.closest('svg'))) return false;
+    const r = el.getBoundingClientRect();
+    return r.width <= 40 && r.height <= 40 && r.width >= 8;
+  });
+  const libs = new Map(), iconSizes = new Map(), strokes = new Map();
+  for (const el of iconEls) {
+    const lib = iconLibOf(el);
+    if (lib) libs.set(lib, (libs.get(lib) || 0) + 1);
+    const isSvg = el.tagName.toLowerCase() === 'svg';
+    if (!isSvg && !lib) continue; // a random <i>/<span> that isn't an icon
+    const sz = Math.round(isSvg ? el.getBoundingClientRect().width : parseFloat(getComputedStyle(el).fontSize));
+    iconSizes.set(sz, (iconSizes.get(sz) || 0) + 1);
+    if (isSvg) {
+      const shape = el.querySelector('path, line, polyline, circle, rect, use') || el;
+      const cs = getComputedStyle(shape);
+      if (cs.stroke && cs.stroke !== 'none' && (cs.fill === 'none' || getComputedStyle(el).fill === 'none')) {
+        const sw = Math.round(parseFloat(cs.strokeWidth) * 4) / 4;
+        if (sw) strokes.set(sw, (strokes.get(sw) || 0) + 1);
+      }
+    }
+  }
+  const emoji = [...document.querySelectorAll('button, a, [role=button], nav li, th, .badge, [class*="status"]')].filter((el) => visible(el) && !el.closest('[data-no-design-check]') && /\p{Extended_Pictographic}/u.test(el.innerText || '')).slice(0, 5);
+  if (emoji.length) libs.set('emoji', emoji.length);
+  out.design.icons = { libs: Object.fromEntries(libs), sizes: [...iconSizes.keys()].sort((x, y) => x - y), strokes: [...strokes.keys()].sort((x, y) => x - y) };
+  if (libs.size > 1) out.design.issues.push(`icons from ${libs.size} sources (${[...libs.entries()].map(([k, n]) => `${k}×${n}`).join(', ')})${emoji.length ? ` — emoji in "${(emoji[0].innerText || '').trim().slice(0, 20)}"` : ''} — use one icon set everywhere`);
+  else if (emoji.length && iconEls.length) out.design.issues.push(`emoji used as UI icons (e.g. "${(emoji[0].innerText || '').trim().slice(0, 20)}") next to real icons — use the icon set`);
+  if (iconSizes.size > 3) out.design.issues.push(`icons in ${iconSizes.size} sizes (${out.design.icons.sizes.join(', ')}px) — use 16 / 20 / 24 (--icon-sm/md/lg)`);
+  if (strokes.size > 2) out.design.issues.push(`outline icons with ${strokes.size} stroke widths (${out.design.icons.strokes.join(', ')}) — one stroke width (1.5–2) everywhere`);
+
+  // First screen (hierarchy): what users see before scrolling. The page title and the main
+  // action should be there; the three most prominent elements are reported so the order can
+  // be judged ("judul → angka utama → tombol utama", not "banner → banner → teks").
+  const vhNow = window.innerHeight;
+  const inFirst = (r) => r.bottom > 0 && r.top < vhNow && r.right > 0 && r.left < vw;
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const contrastOf = (a, b2) => { const x = lum(a), y = lum(b2); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const cands = [];
+  for (const el of document.querySelectorAll('h1, h2, h3, p, span, strong, b, div, a, button, img, svg, video, [role=img]')) {
+    if (!visible(el) || el.closest('[data-no-design-check], nav, header nav, [aria-hidden="true"]')) continue;
+    const r = el.getBoundingClientRect();
+    if (!inFirst(r)) continue;
+    const tag = el.tagName.toLowerCase();
+    let weight = 0, label = '';
+    if (/^(img|svg|video)$/.test(tag) || el.getAttribute('role') === 'img') {
+      const area = Math.min(r.width, vw) * Math.min(r.height, vhNow);
+      if (area < vw * vhNow * 0.06 || (tag === 'svg' && el.closest('button, a'))) continue;
+      weight = area / 900; // a big picture competes with a heading
+      label = tag === 'img' ? `image${el.alt ? ` "${el.alt.slice(0, 24)}"` : ''}` : tag;
+    } else {
+      const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').trim();
+      if (!own || own.length < 2) continue;
+      const cs = getComputedStyle(el);
+      const fs = parseFloat(cs.fontSize), fw = Number(cs.fontWeight) || 400;
+      const fg = parseRgb(cs.color) || { r: 0, g: 0, b: 0 };
+      const bg = paintOf(el) || { r: 255, g: 255, b: 255 };
+      weight = fs * fs * (fw >= 600 ? 1.35 : fw >= 500 ? 1.15 : 1) * Math.min(contrastOf(fg, bg), 12) / 12;
+      const fillC = parseRgb(cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor);
+      if (/^(button|a)$/.test(tag) && fillC && fillC.a > 0.9 && contrastOf(fillC, paintOf(el.parentElement) || bg) > 2) weight *= 1.8; // filled buttons pop
+      label = `${tag} "${own.replace(/\s+/g, ' ').slice(0, 30)}"`;
+    }
+    cands.push({ weight, label, el });
+  }
+  cands.sort((x, y) => y.weight - x.weight);
+  const top = [];
+  for (const c of cands) { if (top.some((t) => t.el.contains(c.el) || c.el.contains(t.el))) continue; top.push(c); if (top.length === 3) break; }
+  out.design.firstScreen = top.map((t) => t.label);
+  const h1el = [...document.querySelectorAll('h1')].find((h) => visible(h) && !skipDesign(h));
+  if (h1el && h1el.getBoundingClientRect().top >= vhNow) out.design.issues.push(`the page title (h1 "${h1el.innerText.trim().slice(0, 30)}") is below the first screen — users should see where they are without scrolling`);
+  if (vw >= 1024 && out.design.primariesAll && out.design.primariesAll.length && !primaries.size) out.design.issues.push(`the main action ("${out.design.primariesAll[0]}") is not visible without scrolling — move it into the page header or hero`);
 
   // Heading hierarchy: sizes must step down h1 ≥ h2 ≥ h3, and h1 must stand out from body text.
   const hs = [...document.querySelectorAll('h1, h2, h3')].filter((h) => visible(h) && !skipDesign(h));
@@ -575,6 +763,30 @@ function inspect() {
     const w = wordsOf(own);
     if (w > 30 && !el.querySelector('p, li')) text.longParagraphs.push({ el: describe(el), words: w });
   }
+  // Card text diet: a description inside a card/tile/panel is 1–2 lines, ≤ 15 words. Longer
+  // copy belongs on a detail page or behind "Lihat detail"; numbers/badges replace sentences.
+  text.longCardText = [];
+  const isCard = (c) => {
+    if (!c || c === document.body || c === document.documentElement) return false;
+    const cs = getComputedStyle(c), r = c.getBoundingClientRect();
+    if (r.width > vw * 0.9 && vw > 480) return false; // full-width bands are sections, not cards
+    const boxed = (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none') || cs.boxShadow !== 'none'
+      || (parseRgb(cs.backgroundColor) && parseRgb(cs.backgroundColor).a > 0.5 && cs.backgroundColor !== getComputedStyle(c.parentElement || document.body).backgroundColor);
+    return boxed && parseFloat(cs.paddingTop) >= 8 && parseFloat(cs.paddingLeft) >= 8 && r.height > 60;
+  };
+  const cardOf = (el) => { for (let e = el.parentElement, d = 0; e && d < 6; e = e.parentElement, d++) if (isCard(e)) return e; return null; };
+  const seenCard = new Set();
+  for (const el of document.querySelectorAll('p, small, dd, figcaption, span, div')) {
+    if (!visible(el) || exempt(el) || el.closest('form, [role=dialog], dialog, nav, footer, header, label, [data-no-text-check]')) continue;
+    const own = /^(DIV|SPAN)$/.test(el.tagName) ? [...el.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join(' ') : el.innerText;
+    const w = wordsOf(own);
+    if (w <= 15 || w > 30 || el.querySelector('p, li')) continue; // > 30 is already a long paragraph
+    const card = cardOf(el);
+    if (!card || seenCard.has(card)) continue;
+    seenCard.add(card);
+    text.longCardText.push({ el: describe(el), words: w, card: describe(card).replace(/ ".*$/, '') });
+  }
+  text.longCardText = text.longCardText.slice(0, 12);
   for (const el of document.querySelectorAll('button, [role=button], a.btn, a[class*="button"], input[type=submit], input[type=button]')) {
     if (!visible(el) || exempt(el)) continue;
     const label = (el.value || el.innerText || '').trim().replace(/\s+/g, ' ');
@@ -667,6 +879,7 @@ function inspect() {
 
   const report = [];
   let issues = 0;
+  const site = {}; // width → button heights/radii → pages, for the cross-page consistency check
   const axePath = args.a11y ? findAxe() : null;
   if (args.a11y && !axePath) console.log('(a11y skipped: install axe-core with `npm i -D axe-core` to enable the WCAG audit)\n');
   for (const url of targets) {
@@ -691,12 +904,28 @@ function inspect() {
       try {
         const resp = await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
         status = resp ? resp.status() : null;
+        // A protected page that bounced to the login form wasn't actually checked.
+        const finalUrl = page.url();
+        if (finalUrl !== url && /log-?in|sign-?in|masuk|auth/i.test(new URL(finalUrl).pathname) && !/log-?in|sign-?in|masuk|auth/i.test(new URL(url).pathname)) {
+          errors.push(`redirected to ${new URL(finalUrl).pathname} — this page needs a logged-in session: create one with login_state.js and pass --storage`);
+        }
       } catch (e) {
         errors.push('navigation: ' + e.message.split('\n')[0]);
       }
       await page.waitForTimeout(args.wait);
       let result = { overflowPx: 0, overflowing: [], overlaps: [], clipped: [], smallTargets: [] };
       try { result = await page.evaluate(inspect); } catch (e) { errors.push('inspect: ' + e.message); }
+      // Whitespace as the eye sees it: share of quiet 16×16 blocks (no edges, flat color) in the
+      // first screen, measured on a screenshot — same idea as analyze_references.py.
+      try {
+        const shotBuf = await page.screenshot({ fullPage: false });
+        const quiet = await page.evaluate(measureQuiet, shotBuf.toString('base64'));
+        if (result.design && quiet != null) {
+          result.design.whitespace = quiet;
+          const wordsOnPage = result.text ? result.text.firstViewportWords : 0;
+          if (quiet < 35 && wordsOnPage > 25) result.design.issues.push(`crowded first screen: only ${quiet}% quiet space (aim ≥ 40%) — fewer elements per screen, shorter text, bigger gaps between groups, fewer borders/colors`);
+        }
+      } catch (e) { /* screenshot-less environments: skip */ }
       const shot = path.join(args.out, `${slug(url)}-${width}.png`);
       await page.screenshot({ path: shot, fullPage: args.fullPage }).catch(() => {});
       // Performance (first width only).
@@ -749,13 +978,23 @@ function inspect() {
       const entry = { url, width, status, screenshot: shot, ...result, perf, perfIssues, a11y, stress, nativeDialogs: dialogs, pageErrors: errors };
       const t = result.text || { longParagraphs: [], longButtons: [], longHeadings: [] };
       const overBudget = t.viewportBudget && t.firstViewportWords > t.viewportBudget;
-      const textIssues = args.text ? (overBudget ? 1 : 0) + t.longParagraphs.length + t.longButtons.length + t.longHeadings.length : 0;
+      const textIssues = args.text ? (overBudget ? 1 : 0) + t.longParagraphs.length + t.longButtons.length + t.longHeadings.length + (t.longCardText || []).length : 0;
       const polishCount = (result.cramped || []).length + (result.unevenRows || []).length + (result.scrollers || []).reduce((n, o) => n + o.problems.length, 0)
         + (args.design && result.design ? result.design.issues.length : 0);
       const count = (result.overflowPx > 0 ? 1 : 0) + result.overlaps.length + result.clipped.length + result.smallTargets.length + (result.misaligned || []).length + polishCount + textIssues + (result.numbers ? result.numbers.malformed.length : 0) + perfIssues.length + a11yIssues.length + stressCount + dialogs.length + errors.length;
       entry.issueCount = count;
       issues += count;
       report.push(entry);
+      if (result.design && result.design.buttons) {
+        const key = String(width);
+        site[key] = site[key] || { heights: new Map(), radii: new Map() };
+        for (const l of result.design.buttons) {
+          if (!site[key].heights.has(l.h)) site[key].heights.set(l.h, new Set());
+          site[key].heights.get(l.h).add(slug(url));
+          if (!site[key].radii.has(l.radius)) site[key].radii.set(l.radius, new Set());
+          site[key].radii.get(l.radius).add(slug(url));
+        }
+      }
       await page.close();
 
       const flag = count ? '✗' : '✓';
@@ -775,6 +1014,7 @@ function inspect() {
         d.issues.forEach((m) => console.log(`    ${dtag}design: ${m}`));
         const c = d.colors ? ` · colors in first screen: ${d.colors.neutral}% neutral / ${d.colors.tint}% tint / ${d.colors.accent}% accent` : '';
         console.log(`    (info) type: ${d.families.filter((f) => !/awesome|icon/.test(f.family)).map((f) => f.family).join(' + ') || '—'} · ${d.sizes.length} sizes · weights ${d.weights.join('/')}${c}`);
+        if (d.firstScreen && d.firstScreen.length) console.log(`    (info) seen first: ${d.firstScreen.map((t, i) => `${i + 1}) ${t}`).join('  ')}${d.whitespace != null ? ` · empty space ${d.whitespace}%` : ''}`);
       }
       (result.misaligned || []).slice(0, 8).forEach((o) => console.log(`    near-miss ${o.edge} edge: ${o.el} at x=${o.x} is ${o.off}px off the x=${o.line} line shared by ${o.lineCount} elements`));
       if (result.alignmentLines) console.log(`    (info) distinct left edges: ${result.alignmentLines} — fewer = tidier`);
@@ -784,6 +1024,7 @@ function inspect() {
       t.longParagraphs.slice(0, 6).forEach((o) => console.log(`    ${tag}long paragraph (${o.words} words, budget 30): ${o.el}`));
       t.longButtons.slice(0, 6).forEach((o) => console.log(`    ${tag}long button label (${o.words} words, budget 3): ${o.el}`));
       t.longHeadings.slice(0, 6).forEach((o) => console.log(`    ${tag}long heading (${o.words} words, budget 10): ${o.el}`));
+      (t.longCardText || []).slice(0, 6).forEach((o) => console.log(`    ${tag}long card text (${o.words} words, budget 15 / 2 lines) in ${o.card}: ${o.el} — cut to one line, or show numbers/badges and move details to a detail page`));
       if (result.numbers) {
         result.numbers.malformed.forEach((o) => console.log(`    number format: "${o.text}" — ${o.why} (${o.where}); format with Intl.NumberFormat`));
         result.numbers.info.slice(0, 4).forEach((o) => console.log(`    (info) number "${o.text}": ${o.why} — ${o.where}`));
@@ -807,6 +1048,19 @@ function inspect() {
     }
   }
   await browser.close();
+  // Cross-page consistency: the same component must look the same on every page (login,
+  // dashboard, settings…). Only meaningful with 2+ pages.
+  if (targets.length > 1) {
+    const list = (m) => [...m.entries()].sort((x, y) => String(x[0]).localeCompare(String(y[0]), undefined, { numeric: true }))
+      .map(([v, pages]) => `${typeof v === 'number' ? v + 'px' : v} (${[...pages].slice(0, 4).join(', ')}${pages.size > 4 ? ` +${pages.size - 4}` : ''})`).join('; ');
+    let siteIssues = 0;
+    for (const [w, d] of Object.entries(site)) {
+      if (d.heights.size > 3) { siteIssues++; console.log(`✗ site @ ${w}px: buttons use ${d.heights.size} heights across pages — ${list(d.heights)} — one Button component with sm/default/lg`); }
+      if (d.radii.size > 2) { siteIssues++; console.log(`✗ site @ ${w}px: buttons use ${d.radii.size} corner styles across pages — ${list(d.radii)} — one radius for every page`); }
+    }
+    if (!siteIssues && Object.keys(site).length) console.log('✓ site: buttons share the same heights and corners on every page');
+    if (args.design) issues += siteIssues;
+  }
   fs.writeFileSync(path.join(args.out, 'report.json'), JSON.stringify(report, null, 2));
   console.log(`\n${issues ? issues + ' issue(s) found' : 'No issues found'} — screenshots + report.json in ${path.resolve(args.out)}`);
   process.exit(issues ? 1 : 0);

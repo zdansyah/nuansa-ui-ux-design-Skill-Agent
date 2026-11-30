@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: states-beyond-happy-path
+expected_outcome: |
+  The orders page is redesigned and works in every state, not only with full data: loading skeleton, empty state with an action, error message with retry, inline form validation instead of alert(), a modal that fits phones and closes with Esc, toast feedback after saving, keyboard-accessible filters and visible hover/focus states.
+context:
+  scaffold_script: place-files.sh

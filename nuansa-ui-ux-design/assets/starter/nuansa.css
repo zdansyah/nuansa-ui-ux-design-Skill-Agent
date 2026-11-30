@@ -65,7 +65,7 @@
 
   /* Layout */
   --container-max: 1200px; --sidebar-width: 248px; --topbar-height: 68px;
-  --control-height: 42px; --control-height-sm: 34px; --gutter: 16px;
+  --control-height: 40px; --control-height-sm: 32px; --gutter: 16px;
 
   /* Motion & layers */
   --ease: cubic-bezier(.2, 0, 0, 1); --duration: 160ms;
@@ -98,7 +98,11 @@ p { margin: 0; }
 img, svg { display: block; max-width: 100%; }
 a { color: var(--color-primary-text); text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
-.icon { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Icons: one set, three sizes, one stroke (components.md → Icons) */
+:root { --icon-sm: 16px; --icon-md: 20px; --icon-lg: 24px; --icon-stroke: 1.75; }
+.icon { width: var(--icon-md); height: var(--icon-md); flex: none; stroke: currentColor; fill: none; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.icon--sm, .btn--sm .icon, .badge .icon { width: var(--icon-sm); height: var(--icon-sm); }
+.icon--lg { width: var(--icon-lg); height: var(--icon-lg); }
 [hidden] { display: none !important; }  /* components set display; hidden must still win */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .muted { color: var(--color-text-muted); }
@@ -167,7 +171,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
  * In a narrow card (< 260px, e.g. 2-column product grid on phones) a secondary button with an icon
  * collapses to an icon button; its .btn__label stays for screen readers. */
 .actions { display: flex; gap: var(--space-2); }
-.actions > .btn { flex: 1 1 0; min-width: 0; }
+.actions > .btn { flex: 1 1 0; min-width: 0; overflow: hidden; }
+.btn__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* long labels truncate instead of spilling out */
 .actions > .icon-btn, .actions > .btn--icon { flex: none; }
 .card--actions { display: flex; flex-direction: column; container-type: inline-size; }
 .card--actions > .actions { margin-top: auto; padding-top: var(--space-3); }
@@ -332,6 +337,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .seg > * { scroll-snap-align: start; }
 .card .seg { background: var(--color-surface-muted); }
 .seg button { flex: none; height: 34px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; white-space: nowrap; }
+.seg button:hover:not([aria-selected="true"]) { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .seg button[aria-selected="true"] { background: var(--color-ink); color: var(--color-on-ink); }
 .headline { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-1); }
 .headline__value { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); font-weight: var(--weight-semibold); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
@@ -349,6 +355,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .bar-inline .progress__fill { background: var(--color-primary); }
 .bar-inline span { font-size: var(--text-xs); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
 .date-pill > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.date-pill:hover { background: var(--color-surface-muted); }
 .date-pill { max-width: 100%; display: inline-flex; align-items: center; gap: var(--space-2); height: var(--control-height); padding: 0 var(--space-4); border-radius: var(--radius-control); border: 1px solid var(--color-border-strong); background: var(--color-surface); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; color: var(--color-text); white-space: nowrap; }
 /* Main (8) + side (4) on the same 12-column grid and gutter as .bento: edges land on shared column lines. */
 .grid-main-side { display: grid; gap: var(--gutter); }
@@ -360,3 +367,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .popover { position: absolute; top: calc(100% + 10px); right: 0; z-index: var(--z-dropdown); width: min(380px, calc(100vw - 32px));
   padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-lg); border: 1px solid var(--color-border); }
 .popover__title { font-size: var(--text-base); font-weight: var(--weight-semibold); margin-bottom: var(--space-4); }
+/* Phones: the anchor isn't at the screen edge, so pin the panel to the viewport instead of the button. */
+@media (max-width: 640px) {
+  .popover { position: fixed; top: calc(var(--topbar-height, 64px) + 8px); left: var(--space-4); right: var(--space-4); width: auto;
+    max-height: calc(100dvh - var(--topbar-height, 64px) - 24px); overflow-y: auto; overscroll-behavior: contain; }
+}

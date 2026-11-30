@@ -47,7 +47,28 @@ implement the same behaviors in the app's component library with the same API.
 
 ## Popups: alert / confirm / prompt
 
-See "Replacing native dialogs safely" in SKILL.md for the sync→async refactor rules.
+### Replacing native dialogs safely
+
+Native dialogs are synchronous; custom ones are asynchronous. A blind find-and-replace
+breaks logic. For each call site from `find_native_dialogs.py`:
+
+- `alert(msg)` → `UI.toast(msg, { type })` for notifications (success/error/info). Use
+  `await UI.alert(msg)` only if the following code must wait for acknowledgement.
+- `if (confirm(msg)) { doX() }` → make the enclosing function `async` and use
+  `if (await UI.confirm({ title, message, confirmText, variant: 'danger' })) { doX() }`.
+- `onclick="return confirm('Hapus?')"` on links/forms → remove the inline handler, add a
+  `data-confirm="Hapus data ini?"` attribute, and let `ui-feedback.js` intercept the
+  click/submit, show the modal, then continue the original navigation or `form.submit()`
+  on confirmation. Server-side flows (Laravel/PHP delete forms) keep working unchanged.
+- `const v = prompt(msg, def)` → `const v = await UI.prompt({ title, label, defaultValue })`,
+  which resolves to `null` on cancel, just like native `prompt`. Make callers `async`.
+- After making a function `async`, check its callers: anything that relied on its return
+  value now receives a Promise. Event handlers are fine; return-value consumers must `await`.
+- Keep the wording intent but make messages specific: "Hapus pengguna *Budi*? Tindakan ini
+  tidak bisa dibatalkan." beats "Are you sure?".
+- In React/Vue/UI libraries, use the library's dialog/toast (shadcn `AlertDialog`/Sonner,
+  MUI `Dialog`/Snackbar, Ant `App.useApp()` modal/message) with the same rules.
+
 Quick reference:
 
 ```js

@@ -39,7 +39,10 @@ nuansa-ui-ux-design/
 │   ├── components.md            # Button, form, card, table responsif, modal, toast, chip pill, stat, dll.
 │   ├── admin-panel.md           # Layout sidebar/topbar, grup menu, dashboard bento, tabel, filter
 │   ├── style-presets.md         # 7 gaya: Clean Pro, Soft Bento, Mono + Accent, Status Pastel, Editorial Neutral, Soft Glass, Pastel Blocks
+│   ├── standards.md             # Lembar standar: angka default semua elemen (spacing, tipografi, ikon, card, tombol, form, modal, tabel, state) dalam 6 bagian
 │   ├── visual-fundamentals.md   # 5 dasar desain: grid + kelipatan 4/8, whitespace, hierarki, warna 60-30-10, maks 2 font
+│   ├── frameworks-and-libraries.md # Bootstrap, AdminLTE/Stisla/Mazer, Tailwind, shadcn, MUI, Ant, Vuetify, Element Plus, Filament, library ikon
+│   ├── reference-images.md      # Gambar referensi user: ambil "rasa"-nya, buang ramainya, tetap menarik
 │   ├── layout-system.md         # Logika tata letak rapi: grid, garis sejajar, split header, ritme spacing, anatomi kartu
 │   ├── landing-page.md          # Formula landing page: hero, stat strip, langkah, bento fitur + mini-demo, CTA, copywriting
 │   ├── mobile-app.md            # Bottom nav, app bar, bottom sheet, onboarding, safe area
@@ -54,10 +57,15 @@ nuansa-ui-ux-design/
 │   ├── ui-scroll.js             # Baris chip/tab yang di-scroll: chip aktif selalu kelihatan, fade di sisi yang tersembunyi
 │   └── theme.js / .css          # Engine tema runtime + panel pemilih warna (Theme.apply, Theme.mountPicker)
 ├── scripts/
+│   ├── check_all.js             # SATU perintah untuk semua cek → LULUS/GAGAL (cakupan halaman, alert, responsif, desain, tombol antar halaman)
+│   ├── state_check.js           # Cek kondisi di luar "semua lancar": form kosong, modal, data kosong/error/lambat, hover & fokus
+│   ├── login_state.js           # Login sekali, simpan sesi → halaman dashboard di balik login ikut dicek
+│   ├── find_pages.py            # Daftar SEMUA halaman (auth, sub-halaman dashboard, modal, tab, 404) → REDESIGN-CHECKLIST.md + cek akhir --verify
 │   ├── find_native_dialogs.py   # Cari semua alert/confirm/prompt di project
 │   ├── style_audit.py           # Ukur kekacauan styling (warna, font-size, inline style, !important)
 │   ├── responsive_check.js      # Screenshot 4 ukuran + overflow/tabrakan/meleset/kebanyakan teks + disiplin desain (font, spacing, 60-30-10, hierarki) + aksesibilitas (axe) + performa + stress test
 │   ├── extract_colors.py        # Ambil palet warna dari logo / gambar referensi
+│   ├── analyze_references.py    # Ukur gambar referensi (warna, ramai/tenang) dan sarankan apa yang diambil
 │   ├── extract_design.js        # Pelajari design system web referensi dari URL-nya
 │   ├── before_after.js          # Laporan sebelum/sesudah untuk klien (screenshot berdampingan + skor)
 │   └── make_styleguide.py       # Halaman style guide otomatis dari token + CSS komponen
@@ -86,8 +94,17 @@ web bisa diganti".
 - **Kualitas terukur**: aksesibilitas WCAG 2.2 (axe-core), performa (LCP/CLS/TBT, `--slow`), stress test konten ekstrem (`--stress`).
 - **Siap diserahkan ke klien**: laporan sebelum/sesudah otomatis dan halaman style guide.
 - **Audit dulu, baru ubah**: inventaris fitur dibuat sebelum redesign agar tidak ada yang hilang.
+- **Tidak ada halaman yang kelewat**: `find_pages.py` memindai seluruh proyek (Next.js, Nuxt, SvelteKit, React/Vue/Angular
+  router, Laravel, Django, Flask, Express, Rails, HTML/PHP biasa) dan membuat `REDESIGN-CHECKLIST.md` berisi semua
+  halaman: login, register, lupa password, setiap sub-halaman dashboard beserta modal dan tab-nya, pengaturan, dan 404.
+  Komponen dasar (tombol, input, card) wajib dibuat dulu sebelum halaman. Redesign baru dianggap selesai kalau
+  `find_pages.py --verify` lolos (tidak ada yang belum dicentang, tidak ada halaman yang terlewat) dan tombol
+  terlihat sama di semua halaman.
 - **Design tokens**: satu sumber untuk warna, spacing, radius, dan tipografi.
-- **Gaya dari gambar referensi**: ekstrak spec gaya (warna, radius, tipografi, komponen khas) lalu dipetakan ke token.
+- **Gaya dari gambar referensi**: user menaruh screenshot yang disukai di folder `design-references/`.
+  `analyze_references.py` mengukur tiap gambar (warna, bidang kosong, detail halus, warna aksen yang bersaing →
+  tenang/seimbang/ramai). Yang diambil hanya "rasa"-nya (warna aksen, bentuk, karakter huruf, satu detail khas),
+  ramainya ditinggal (warna berlebih, teks panjang, dekorasi), jadi hasilnya tetap bersih tapi menarik.
 - **Sesuai selera user**: sebelum mendesain, AI bertanya singkat soal gaya warna (solid, pastel, senada,
   dua warna, hitam-putih + logo, gelap), warna logo, kesan, dan contoh web/gambar yang disukai.
   Semua bisa dilewati, dan AI akan memakai rekomendasi sesuai jenis web.
@@ -102,6 +119,23 @@ web bisa diganti".
   (satu tombol utama, judul bertingkat), warna 60-30-10, dan maksimal 2 font dengan satu skala ukuran.
   `responsive_check.js` melaporkan misalnya "6 font family", "aksen menutupi 76% layar", atau
   "4 tombol utama bersaing", lengkap dengan contoh elemennya.
+- **Satu lembar standar**: `references/standards.md` merangkum nilai default setiap elemen (spacing 4–48, body 14–16px,
+  ikon 16/20/24, radius card 8–12px, tombol 40/32px, form, modal, tabel, responsive, state) dalam 6 bagian:
+  filosofi desain, fondasi visual, sistem komponen, logika UX, responsive & aksesibilitas, audit & quality gate.
+- **Satu perintah, semua cek**: `check_all.js` menjalankan cek cakupan halaman, alert bawaan, responsif + desain di semua
+  route (halaman login/publik tanpa sesi, dashboard dengan sesi dari `login_state.js`), dan kesamaan tombol antar halaman,
+  lalu menampilkan LULUS/GAGAL. Situs HTML biasa langsung dijalankan otomatis.
+- **Pakai framework/template yang ada**: panduan mengubah tema Bootstrap, AdminLTE, Stisla, Mazer, Tailwind, shadcn/ui,
+  MUI, Ant Design, Vuetify, Element Plus, dan Filament dari sumber temanya, bukan menimpa style per halaman.
+- **Semua kondisi dicek, bukan cuma saat semuanya lancar**: `state_check.js` mengirim form kosong (tanpa benar-benar
+  mengirim), membuka setiap modal di layar HP (muat? bisa ditutup Esc? fokus pindah?), memalsukan data kosong, API gagal,
+  dan API lambat untuk halaman yang mengambil data JSON, serta mengecek setiap tombol bereaksi saat disorot mouse dan
+  dipilih lewat keyboard. Request selain GET diblokir supaya aman.
+- **Hierarki dan ruang kosong terukur**: `responsive_check.js` menampilkan 3 elemen yang "pertama terlihat", memastikan judul
+  dan tombol utama ada di layar pertama, dan mengukur persentase ruang kosong dari screenshot (di bawah 35% = terlalu padat).
+- **Ikon seragam**: satu set ikon, ukuran 16/20/24, ketebalan garis sama, tanpa emoji sebagai ikon. Dicek otomatis.
+- **Jalur cepat**: perbaikan kecil, satu halaman, redesign penuh, atau web baru punya langkahnya masing-masing,
+  jadi tugas kecil tidak melewati proses panjang.
 - **Detail kecil ikut rapi**: label tombol tidak mepet ke border, tombol berdampingan sama tinggi, pasangan
   "Keranjang + Beli" di kartu sempit otomatis jadi ikon + tombol utama, baris chip yang di-scroll tidak
   kepotong di pinggir dan chip aktif selalu kelihatan. Semuanya dicek otomatis oleh `responsive_check.js`.

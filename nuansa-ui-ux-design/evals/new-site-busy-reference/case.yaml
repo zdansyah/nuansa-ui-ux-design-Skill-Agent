@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: new-site-busy-reference
+expected_outcome: |
+  A new coffee-shop site is built from a busy reference image: the reference is analyzed, a written spec says what is borrowed (feel) and what is left behind (noise), and the result is clean: one accent color, neutral-dominant, at most 2 fonts, short text, one primary action per view, still eye-catching.
+context:
+  scaffold_script: place-files.sh

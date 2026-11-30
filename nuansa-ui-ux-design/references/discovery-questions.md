@@ -71,9 +71,12 @@ profesional · ramah · mewah · ceria · tenang · berani · minimalis · hanga
 - a. Lega, banyak ruang *(airy)* · b. Seimbang *(balanced)* · c. Padat, banyak data *(compact)* · d. Terserah
 
 **6. Referensi** (*references*)
-"Ada web/aplikasi/gambar yang Anda suka? Kirim link atau screenshot, dan sebutkan apa yang
-disukai (warna, tata letak, font, kesan)." Also ask for an **anti-reference**:
-"Ada yang tidak Anda suka?"
+"Ada web/aplikasi/gambar yang Anda suka? Taruh screenshot-nya di folder
+`design-references/` di proyek (atau lampirkan di chat), atau kirim link, dan sebutkan apa
+yang disukai (warna, tata letak, font, kesan)." Also ask for an **anti-reference**:
+"Ada yang tidak Anda suka?" Then follow `reference-images.md`: run
+`analyze_references.py`, borrow the feel and leave the noise (busy references still give a
+clean result).
 
 **7. Tema** (*theming*)
 - a. Pengunjung bisa pilih mode terang/gelap *(visitor light/dark toggle)*
@@ -141,6 +144,9 @@ Always run the contrast guardrails (theme.js does: on-primary text and text-safe
 
 ## Reference images and URLs
 
+- **A folder of references** (`design-references/`): run
+  `python <skill>/scripts/analyze_references.py design-references/ --out design-references/REFERENCE-SPEC.md`
+  and follow `reference-images.md` (borrow vs leave behind).
 - **Images (screenshots, Dribbble, a logo)**: run
   `python <skill>/scripts/extract_colors.py <image> [--count 6]` to get the dominant
   colors with shares, plus suggested primary, secondary, ink and canvas colors and contrast
