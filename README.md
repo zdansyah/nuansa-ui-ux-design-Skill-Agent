@@ -39,6 +39,7 @@ nuansa-ui-ux-design/
 │   ├── components.md            # Button, form, card, table responsif, modal, toast, chip pill, stat, dll.
 │   ├── admin-panel.md           # Layout sidebar/topbar, grup menu, dashboard bento, tabel, filter
 │   ├── style-presets.md         # 7 gaya: Clean Pro, Soft Bento, Mono + Accent, Status Pastel, Editorial Neutral, Soft Glass, Pastel Blocks
+│   ├── standards.md             # Lembar standar: angka default semua elemen (spacing, tipografi, ikon, card, tombol, form, modal, tabel, state) dalam 6 bagian
 │   ├── visual-fundamentals.md   # 5 dasar desain: grid + kelipatan 4/8, whitespace, hierarki, warna 60-30-10, maks 2 font
 │   ├── frameworks-and-libraries.md # Bootstrap, AdminLTE/Stisla/Mazer, Tailwind, shadcn, MUI, Ant, Vuetify, Element Plus, Filament, library ikon
 │   ├── reference-images.md      # Gambar referensi user: ambil "rasa"-nya, buang ramainya, tetap menarik
@@ -118,6 +119,9 @@ web bisa diganti".
   (satu tombol utama, judul bertingkat), warna 60-30-10, dan maksimal 2 font dengan satu skala ukuran.
   `responsive_check.js` melaporkan misalnya "6 font family", "aksen menutupi 76% layar", atau
   "4 tombol utama bersaing", lengkap dengan contoh elemennya.
+- **Satu lembar standar**: `references/standards.md` merangkum nilai default setiap elemen (spacing 4–48, body 14–16px,
+  ikon 16/20/24, radius card 8–12px, tombol 40/32px, form, modal, tabel, responsive, state) dalam 6 bagian:
+  filosofi desain, fondasi visual, sistem komponen, logika UX, responsive & aksesibilitas, audit & quality gate.
 - **Satu perintah, semua cek**: `check_all.js` menjalankan cek cakupan halaman, alert bawaan, responsif + desain di semua
   route (halaman login/publik tanpa sesi, dashboard dengan sesi dari `login_state.js`), dan kesamaan tombol antar halaman,
   lalu menampilkan LULUS/GAGAL. Situs HTML biasa langsung dijalankan otomatis.

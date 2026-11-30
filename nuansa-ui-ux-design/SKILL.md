@@ -118,7 +118,8 @@ form field or break a submit handler.
 
 ### Phase 3 — Foundation (tokens + base + components)
 
-1. **Tokens** in one source matching the stack (`references/design-tokens.md`; mechanics
+1. **Tokens** in one source matching the stack, starting from the defaults in
+   `references/standards.md` (`references/design-tokens.md`; mechanics
    from `assets/starter/nuansa.css` with the skin replaced, see `assets/examples/skins.css`).
    Keep an existing brand color. Include semantic colors plus `--color-primary-text`,
    `--color-ink` and `--radius-control` (presets and runtime theming rely on them).
@@ -227,32 +228,38 @@ it isn't done.
 
 ## Bundled resources
 
-**References** (read when the phase or page type calls for it)
-- `site-types.md` (read first) · `ux-flows.md` · `heuristics.md` · `audit-checklist.md`
-- `discovery-questions.md` · `reference-images.md` · `design-direction.md` · `style-presets.md`
-- `visual-fundamentals.md` · `layout-system.md` · `content-clarity.md` · `components.md`
-  (incl. icons, button polish, action pair, scroller edges) · `states-and-edge-cases.md`
-- `design-tokens.md` · `frameworks-and-libraries.md` (Bootstrap/admin templates, Tailwind,
-  shadcn, MUI, Ant, Vuetify, Element Plus, Filament, icon libraries) · `theming.md` · `native-ui.md`
-- `landing-page.md` · `admin-panel.md` · `data-dashboards.md` · `mobile-app.md`
-- `accessibility.md` · `performance.md`
+Organized in six parts. **Default values for every element: `references/standards.md`.**
 
-**Scripts** (`<skill>/scripts/`, run with `--help` for options)
-- `check_all.js` — every check, one command, PASS/FAIL (Phase 5)
-- `find_pages.py` — page inventory → `REDESIGN-CHECKLIST.md`; `--verify` coverage gate
-- `responsive_check.js` — screenshots at 4 widths; layout, design, first screen
-  ("seen first"), quiet space, text, icon, button, number, a11y (axe), performance and
-  stress checks; `--paths-file` reads the checklist
-- `state_check.js` — states beyond the happy path: empty form submit, modals, empty /
-  error / slow data, hover and focus feedback, vague labels, clickable non-buttons
-- `login_state.js` — log in once, save the session for pages behind login
-- `find_native_dialogs.py` · `style_audit.py` — scans for Phase 1
-- `analyze_references.py` · `extract_colors.py` · `extract_design.js` — references, logos, URLs
-- `make_styleguide.py` · `before_after.js` — style guide and client report
+**01 Design philosophy** — principles above · `site-types.md` (read first) ·
+`design-direction.md` · `discovery-questions.md` · `reference-images.md`
 
-**Assets**
-- `starter/nuansa.css` (mechanics + example skin) · `examples/skins.css` · `examples/admin-produk.html`,
-  `admin-statistik.html`, `styleguide.html` (quality bar)
-- `ui-feedback.js/.css` (toast, confirm, prompt, inline validation, unsaved guard, tooltips) ·
-  `ui-controls.css` (native controls restyled) · `ui-scroll.js` (scroller edges) ·
-  `theme.js/.css` (runtime theming) · `charts.js` (token-driven charts)
+**02 Visual foundation** — `standards.md` · `visual-fundamentals.md` · `design-tokens.md` ·
+`layout-system.md` · `style-presets.md` · `theming.md` · `frameworks-and-libraries.md`
+
+**03 Component system** — `components.md` (button, form, modal, table, card, nav, icons,
+action pair, scroller edges) · `native-ui.md` · `admin-panel.md` · `data-dashboards.md` ·
+`landing-page.md` · `mobile-app.md`
+
+**04 UX logic & behavior** — `ux-flows.md` · `content-clarity.md` ·
+`states-and-edge-cases.md` · `heuristics.md`
+
+**05 Responsive & accessibility** — `accessibility.md` · `performance.md` ·
+`responsive_check.js` (4 widths, layout, design, first screen, quiet space, icons, buttons,
+numbers, axe, performance, `--stress`)
+
+**06 Audit & quality gate** — `audit-checklist.md` · `check_all.js` (every check, one
+PASS/FAIL) · `find_pages.py` (page inventory → `REDESIGN-CHECKLIST.md`, `--verify`) ·
+`state_check.js` (empty form submit, modals, empty/error/slow data, hover/focus, vague
+labels) · `login_state.js` (session for pages behind login) · `find_native_dialogs.py` ·
+`style_audit.py` · `before_after.js` (client report)
+
+**Helpers** — `analyze_references.py` · `extract_colors.py` · `extract_design.js` ·
+`make_styleguide.py`
+
+References live in `references/`, scripts in `scripts/` (run with `--help`).
+
+**Assets** — `starter/nuansa.css` (mechanics + example skin) · `examples/skins.css` ·
+`examples/admin-produk.html`, `admin-statistik.html`, `styleguide.html` (quality bar) ·
+`ui-feedback.js/.css` (toast, confirm, prompt, inline validation, unsaved guard,
+tooltips) · `ui-controls.css` (native controls restyled) · `ui-scroll.js` (scroller edges) ·
+`theme.js/.css` (runtime theming) · `charts.js` (token-driven charts)
