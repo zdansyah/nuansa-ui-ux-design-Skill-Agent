@@ -16,7 +16,7 @@ and the rhythm table (`layout-system.md` → Spacing rhythm). CSS mechanics:
 - Leftover space on app screens
 - The bottom stack (bars, FAB, bottom nav)
 - One gutter, exact edges
-- Worked example: a POS screen
+- Worked examples: POS screen, landing page, signup form, dashboard
 - Self-check
 
 ---
@@ -111,7 +111,13 @@ nav) is **one stack** with one rhythm:
   phones and tablets; `responsive_check.js` already does it on desktop.
 - Shadows don't count as edges, but a bar wider than the cards above it does.
 
-## Worked example: a POS screen
+## Worked examples
+
+The rules are the same for every kind of product: a shop, a company site, a school form, an
+admin panel. Each "before" below is what `composition_check.js` reports; each "after" passes
+the check at every default size.
+
+### 1. App screen: POS (kasir)
 
 Before (360×800):
 
@@ -133,6 +139,87 @@ After:
   above the cart bar.
 - Cart bar → raised "Kasir" button: 12px. Cart bar edges on the 16px gutter.
 - Same picture on a 740px and a 915px tall phone; only the display card changes height.
+
+
+### 2. Landing page (1280×800)
+
+Before:
+
+```
+H1 · subtitle · [Coba gratis] [Lihat demo]      ← 16–24px rhythm in the hero
+                                                 ← 120px empty band
+TOKOKITA  KOPI.ID  BATIKU  SAYURIN               ← "trusted by" logos
+[Stok][Pesanan][Laporan]                         ← feature cards 2px apart
+```
+
+Checker: `dead gap: 120px between div.cta and div.logos while the group's other gaps are
+~24px` and `touching: div.f … and div.f … 2px apart`.
+
+After:
+
+- The logos belong to the hero (they support the CTA), so they sit one group step below
+  it: **40px**, not 120px. If they were a new section, they would get a heading
+  ("Dipakai oleh 2.000+ toko") and section spacing.
+- Feature cards: `gap: 24px` on the grid (cards of one group, desktop).
+- Big section spacing (64–128px) stays *between* real sections with headings: hero →
+  features → pricing → FAQ → footer.
+
+### 3. Signup form (phone, 393×852)
+
+Before:
+
+```
+Buat akun
+Nama · Email · Nomor HP · Kata sandi             ← fields 16px apart
+                                                 ← ~300px hole (submit has margin-top: auto)
+[Daftar]
+[Sudah punya akun? Masuk]                        ← 2px under the submit button
+```
+
+Checker: `dead gap: 301px between div.field "Kata sandi" and button.submit "Daftar" while
+the group's other gaps are ~16px` and `touching: button.submit and button.login 2px apart`.
+
+After:
+
+- Fields in one wrapper with `gap: 16px` (one gap for the group, no margins per field, so
+  one field can't end up 40px off by accident).
+- The actions follow the fields: **24px** below the last field, **12px** between the two
+  buttons. The leftover height stays under the form, where it reads as calm.
+- Only pin the submit to the bottom when it is a real sticky action bar (bottom stack,
+  12px above the safe area), never with a hole between the last field and the button.
+- Same picture at 740, 852 and 915px tall.
+
+### 4. Dashboard (tablet, 820×1180)
+
+Before:
+
+```
+Ringkasan
+[Penjualan][Pesanan]                             ← KPI tiles 2px apart (2×2 grid)
+[Pelanggan][Retur]
+[        Grafik penjualan        ]               ← 16px rhythm
+                                                 ← 64px gap
+[ #1021 · #1020 · #1019 ]                        ← table without a heading
+```
+
+Checker: `touching: div.kpi … and div.kpi … 2px apart` (grid neighbors) and
+`dead gap: 64px between div.chart and div.table while the group's other gaps are ~16px`.
+
+After:
+
+- One rhythm for the page: `main { display: flex; flex-direction: column; gap: 16px }`,
+  and the same 16px between KPI tiles (`gap` on the grid).
+- The table starts a real section: `<section>` with `<h2>Pesanan terbaru</h2>` 12px above
+  it, 32px after the chart (a group step, not a random 64px).
+- Every card on the same gutter; nothing pulled out with negative margins.
+
+### The pattern behind all four
+
+1. Find the group rhythm (8, 12, 16 or 24px) and put it in one `gap` on the parent.
+2. A bigger gap must mean a new group (24–32px) or a new section with a heading (48px+).
+3. Leftover height goes to one element that benefits, or stays at the end, never between
+   things that belong together.
+4. Rounded surfaces never touch: at least 8px, usually 12–16px.
 
 ## Self-check
 

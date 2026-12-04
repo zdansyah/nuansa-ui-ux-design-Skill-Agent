@@ -29,7 +29,8 @@
  *     grows across phone heights ("leftover space not assigned")
  *   - bottom stack: items overlapping (e.g. a FAB covering the cart bar), items closer than
  *     8px, uneven gaps (content→stack vs inside the stack, measured from a raised button's top)
- *   - touching: two rounded surfaces (cards, bars, buttons, inputs) less than 4px apart
+ *   - touching: two rounded surfaces (cards, bars, buttons, inputs) less than 4px apart,
+ *     in rows, columns and 2D grids (KPI tiles, card grids)
  *   - uneven siblings: items of one group with clearly different gaps (8, 8, 20, 8)
  *   - near-miss edges on phones/tablets: a surface 1–6px off the gutter the other surfaces share
  * Annotated screenshots mark each finding (red band with its size).
@@ -144,11 +145,29 @@ function analyze() {
     const rects = kids.map((k) => k.getBoundingClientRect());
     const vertical = rects.every((r, i) => i === 0 || r.top >= rects[i - 1].bottom - 1);
     const horizontal = !vertical && rects.every((r, i) => i === 0 || (r.left >= rects[i - 1].right - 1 && r.top < rects[i - 1].bottom && r.bottom > rects[i - 1].top));
-    if (!vertical && !horizontal) continue;
+    const segmented = parent.matches('[role=tablist], [role=radiogroup], [role=group], [role=toolbar], .btn-group, .segmented') || (bg(ps) && kids.every((k) => k.matches('button, a, [role=tab], label, input')));
+    if (!vertical && !horizontal) {
+      // 2D grids and wrapping rows (KPI tiles, card grids): any two surfaces that share a row or
+      // a column and sit less than 4px apart are touching.
+      if (segmented || kids.length > 120) continue;
+      for (let i = 0; i < kids.length; i++) {
+        for (let j = i + 1; j < kids.length; j++) {
+          const a = rects[i], b = rects[j];
+          const sameRow = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 8;
+          const sameCol = Math.min(a.right, b.right) - Math.max(a.left, b.left) > 8;
+          const g = sameRow ? Math.max(a.left, b.left) - Math.min(a.right, b.right) : sameCol ? Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom) : null;
+          if (g === null || !(g < 4 && g > -1) || out.touching.length >= 4) continue;
+          if (!(isSurface(kids[i]) && isSurface(kids[j]) && allRounded(kids[i]) && allRounded(kids[j]))) continue;
+          out.touching.push(`${describe(kids[i])} and ${describe(kids[j])} ${Math.max(0, Math.round(g))}px apart`);
+          sameRow ? mark(Math.min(a.right, b.right) - 2, Math.max(a.top, b.top), 4, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top), `${Math.max(0, Math.round(g))}px`)
+                  : mark(Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - 2, Math.min(a.right, b.right) - Math.max(a.left, b.left), 4, `${Math.max(0, Math.round(g))}px`);
+        }
+      }
+      continue;
+    }
     const gaps = rects.slice(1).map((r, i) => (vertical ? r.top - rects[i].bottom : r.left - rects[i].right));
 
     // Touching rounded surfaces (both axes). Segmented controls and button groups touch on purpose.
-    const segmented = parent.matches('[role=tablist], [role=radiogroup], [role=group], [role=toolbar], .btn-group, .segmented') || (bg(ps) && kids.every((k) => k.matches('button, a, [role=tab], label, input')));
     for (let i = 0; i < gaps.length && !segmented; i++) {
       if (gaps[i] < 4 && gaps[i] > -1 && isSurface(kids[i]) && isSurface(kids[i + 1]) && allRounded(kids[i]) && allRounded(kids[i + 1])) {
         if (out.touching.length < 4) {
