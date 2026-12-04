@@ -20,6 +20,12 @@
  *   --full               All widths, accessibility (axe) and performance.
  *   --stress             Add the stress pass (long text, big numbers).
  *   --no-states          Skip state_check.js (forms, modals, data states, hover/focus).
+ *   --devices [set]      Add device_check.js: emulated phones and tablets, portrait and landscape
+ *                        (touch targets, tablet stretch, two navigations, keyboard, rotation…).
+ *                        Optional set: default | quick | phones | tablets | all (default: default).
+ *                        Use it for mobile web apps, PWAs and anything used on tablets.
+ *   --pwa                Add pwa_check.js: manifest, icons, head tags, service worker, offline,
+ *                        install/update UI. --pwa-light for sites that only need manifest + icons.
  *   --out <dir>          Reports and screenshots (default: ui-check).
  *
  * Steps:
@@ -30,6 +36,8 @@
  *      + state_check.js on the same routes: empty-form validation, modals, empty/error/slow data, hover/focus
  *   5. Buttons across all pages          same heights and corners everywhere (logged-in and logged-out pages together)
  *   6. Style fragmentation (info)        style_audit.py summary
+ *   Optional: Devices (--devices)        device_check.js on the same routes and sessions
+ *   Optional: PWA (--pwa / --pwa-light)  pwa_check.js (a manifest in the project without --pwa is reported as info)
  * Exit code 0 only when every step passes. Dynamic routes (/produk/[id], /users/:id) are
  * listed but not visited: check them with --paths and a real id.
  */
@@ -54,6 +62,9 @@ function parseArgs(argv) {
     else if (k === '--full') a.full = true;
     else if (k === '--stress') a.stress = true;
     else if (k === '--no-states') a.noStates = true;
+    else if (k === '--devices') a.devices = argv[i + 1] && !argv[i + 1].startsWith('--') ? next() : 'default';
+    else if (k === '--pwa') a.pwa = 'full';
+    else if (k === '--pwa-light') a.pwa = 'light';
     else if (k === '--out') a.out = next();
     else if (k === '--paths') { while (argv[i + 1] && !argv[i + 1].startsWith('--')) a.paths.push(next()); }
     else if (k === '--help' || k === '-h') a.help = true;
@@ -99,6 +110,25 @@ function serveStatic(root) {
     });
     server.listen(0, '127.0.0.1', () => resolve({ server, url: `http://127.0.0.1:${server.address().port}/` }));
   });
+}
+
+// Is there a web app manifest anywhere in the project (outside dependencies/builds)?
+function hasManifest(root) {
+  const skip = /^(node_modules|vendor|\.git|dist|build|\.next|\.nuxt|coverage|ui-check)$/;
+  let found = false;
+  (function walk(dir, depth) {
+    if (found || depth > 6) return;
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of entries) {
+      if (found) return;
+      if (e.isDirectory()) { if (!skip.test(e.name)) walk(path.join(dir, e.name), depth + 1); }
+      else if (/^(manifest\.webmanifest|site\.webmanifest|manifest\.json)$/i.test(e.name)) {
+        try { const j = JSON.parse(fs.readFileSync(path.join(dir, e.name), 'utf8')); found = !!(j.icons || j.start_url || j.display); } catch (err) { /* not a web manifest */ }
+      }
+    }
+  })(root, 0);
+  return found;
 }
 
 function lastLine(out, re) {
@@ -187,6 +217,24 @@ function lastLine(out, re) {
         add(`States & interactions (${label})`, st.code === 0 ? 'PASS' : 'FAIL', lastLine(st.out, /issue\(s\) found|No issues found/).replace(/ — state screenshots.*/, '') + ' — forms empty, modals, empty/error/loading data, hover/focus');
       }
     }
+    if (args.devices) {
+      for (const [key, label, storage] of [['public', 'logged out', null], ['app', 'logged in', args.storage]]) {
+        const list = groups[key];
+        if (!list.length) continue;
+        const dv = await runAsync(process.execPath, [path.join(HERE, 'device_check.js'), '--url', base, '--paths', ...list, '--devices', args.devices, '--out', path.join(out, `devices-${key}`), ...(storage ? ['--storage', storage] : [])]);
+        const dvLines = dv.out.split('\n').filter((l) => /^✗|^\s{4}(?!\(info\))\S/.test(l)).slice(0, 40);
+        if (dvLines.length) console.log(dvLines.join('\n'));
+        add(`Phones & tablets (${label}, devices: ${args.devices})`, dv.code === 0 ? 'PASS' : 'FAIL', lastLine(dv.out, /issue\(s\) found|No issues found/).replace(/ — device screenshots.*/, '') + ' — touch, tablet layout, keyboard, rotation');
+      }
+    }
+    if (args.pwa) {
+      const list = args.storage ? [...groups.public, ...groups.app] : groups.public;
+      const pw = await runAsync(process.execPath, [path.join(HERE, 'pwa_check.js'), '--url', base, ...(list.length ? ['--paths', ...list] : []), '--root', root, '--out', path.join(out, 'pwa'),
+        ...(args.pwa === 'light' ? ['--light'] : []), ...(args.storage ? ['--storage', args.storage] : [])]);
+      const pwLines = pw.out.split('\n').filter((l) => /^\s{4}(?!\(info\))\S/.test(l)).slice(0, 30);
+      if (pwLines.length) console.log(pwLines.join('\n'));
+      add(`PWA${args.pwa === 'light' ? ' (light)' : ''}`, pw.code === 0 ? 'PASS' : 'FAIL', lastLine(pw.out, /issue\(s\) found|No issues found/).replace(/ — report\.json.*/, '') + ' — manifest, icons, service worker, offline, install/update');
+    }
     if (!args.storage && routes.some((p) => ['dashboard', 'settings'].includes(p.category))) {
       add('Pages behind login', 'INFO', 'checked without a session — if they redirected to login, create one with login_state.js and pass --storage');
     }
@@ -214,6 +262,7 @@ function lastLine(out, re) {
     problems.forEach((p) => console.log('    ' + p));
     add('Buttons identical on every page', problems.length ? 'FAIL' : 'PASS', problems.length ? 'one Button component (sm/default/lg, one radius) everywhere' : '');
   }
+  if (!args.pwa && hasManifest(root)) add('PWA', 'INFO', 'a web app manifest was found — add --pwa (installable app) or --pwa-light (manifest + icons only) to check it');
   if (dyn.length) add('Dynamic routes', 'INFO', `not visited: ${dyn.slice(0, 8).join(', ')}${dyn.length > 8 ? ' …' : ''} — re-run with --paths and real ids`);
 
   // 6. Style fragmentation (info)

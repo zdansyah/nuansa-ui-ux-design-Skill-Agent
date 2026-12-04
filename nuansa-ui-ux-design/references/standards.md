@@ -35,6 +35,8 @@ match common practice in well-made product UIs.
 | Modal | design-system dialog, never `alert/confirm/prompt`; 480–640px wide on desktop, full width or bottom sheet on phones; title + close; actions bottom right; Esc and backdrop close; focus moves in and returns | `components.md` → Modal, `native-ui.md` | `state_check.js` modals, native dialog scan |
 | Tables | text left, numbers right with tabular figures, actions last; header 12–13px muted; rows 48–56px; mobile: stacked rows or scroll inside the card | `components.md` → Table, `layout-system.md` | overflow, number formatting |
 | Responsive | tested at 375, 768, 1280, 1440px; no horizontal page scroll; touch targets ≥ 44px (min 24) | `layout-system.md`, `mobile-app.md` | `responsive_check.js` |
+| Tablet | size classes compact < 640 / medium 640–1023 / expanded ≥ 1024; bottom nav → rail (80px) at 640; list–detail from 1024 (list 320–380px); reading text ≤ 70ch, forms ≤ 640px, single-column cards ≤ 720px; sheets capped at 640px; no hover-only actions; no orientation lock | `tablet-layout.md` | `device_check.js` |
+| PWA | manifest (name, short_name ≤ 12, start_url, standalone, background = page bg, theme = app bar), icons 192 + 512 + 512 maskable + apple-touch 180; service worker: pages network first → offline page; install, update and offline in the design system | `pwa.md` | `pwa_check.js` |
 | States | loading (skeleton), empty (message + action), success (toast), error (message + retry), disabled (looks disabled, says why), hover / focus / active | `states-and-edge-cases.md` | `state_check.js` |
 
 ## 01 Design philosophy
@@ -80,7 +82,8 @@ what's missing and offer the first action (`states-and-edge-cases.md`).
 
 ## 05 Responsive & accessibility
 
-Mobile-first; 375 / 768 / 1280 / 1440 checked; keyboard reaches everything with a visible
+Mobile-first; 375 / 768 / 1280 / 1440 checked; phones and tablets in both orientations on
+emulated devices for app-like UIs (`device_check.js`); keyboard reaches everything with a visible
 focus ring; contrast 4.5:1 text, 3:1 UI; touch targets ≥ 44px; labels on every input;
 `aria-label` on icon-only buttons; reduced motion respected (`accessibility.md`).
 

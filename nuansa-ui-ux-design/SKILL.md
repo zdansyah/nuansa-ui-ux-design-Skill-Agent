@@ -1,6 +1,6 @@
 ---
 name: nuansa-ui-ux-design
-description: Design, redesign and tidy the UI/UX of any website or web app (company profile, landing, e-commerce, blog, booking, education, dashboard, admin panel, forms, mobile web) into a clean, tidy, low-text, modern, responsive design that is easy to re-theme, without breaking features. Use when the user wants to build or redesign a site, page or UI; "rapikan", "perbaiki tampilan", modernize, declutter, make it premium or "tidak jadul"; redesign a whole app so every page is covered (auth, dashboard sub-pages, modals, settings, errors); fix layout, spacing, alignment or responsive issues; standardize buttons, forms, tables, cards, modals; replace alert/confirm/prompt; follow reference screenshots, images or a URL (busy references become clean); or make colors, theme or dark mode settable. Applies to a single page or component too, and to requests in Indonesian.
+description: Design, redesign and tidy the UI/UX of any website or web app (company profile, landing, e-commerce, blog, booking, education, dashboard, admin panel, forms, mobile web, tablet, installable PWA) into a clean, tidy, low-text, modern, responsive design that is easy to re-theme, without breaking features. Use when the user wants to build or redesign a site, page or UI; "rapikan", "perbaiki tampilan", modernize, declutter, make it premium or "tidak jadul"; redesign a whole app so every page is covered (auth, dashboard sub-pages, modals, settings, errors); fix layout, spacing, alignment or responsive issues; standardize buttons, forms, tables, cards, modals; replace alert/confirm/prompt; follow reference screenshots, images or a URL (busy references become clean); make colors, theme or dark mode settable; or make it work on phones and tablets or installable (PWA, offline). Applies to a single page or component too, and to requests in Indonesian.
 ---
 
 # Nuansa UI/UX Design
@@ -51,6 +51,10 @@ clean structure with little text is not.
   data is present and everything succeeds (`references/states-and-edge-cases.md`).
 - **Mobile is a layout.** Design for 360px first; nothing overflows, overlaps or needs
   pinch-zoom.
+- **Tablet is a layout too.** Choose the layout from the space (compact / medium /
+  expanded): rail instead of bottom nav, list–detail, width limits; never a stretched phone
+  column, never hover-only actions (`references/tablet-layout.md`). An installable app
+  designs its offline, install and update states like any other (`references/pwa.md`).
 - **Themeable by design.** Tokens make accent, dark mode, corners and density switchable
   from one place (`references/theming.md`).
 - **No native browser/OS UI.** No `alert/confirm/prompt`, validation bubbles, "Leave
@@ -145,7 +149,8 @@ form field or break a submit handler.
 
 1. **Layouts first** (`references/visual-fundamentals.md`, `references/layout-system.md`),
    then by area: `landing-page.md`, `admin-panel.md`, `data-dashboards.md` (charts via the
-   project's library or `assets/charts.js`), `mobile-app.md`.
+   project's library or `assets/charts.js`), `mobile-app.md`, `tablet-layout.md` (any app
+   used on tablets; `assets/ui-adaptive.css`), `pwa.md` (installable apps; `assets/pwa/`).
 2. **Pages straight down the checklist**, 3–5 per batch: shared layouts (public, auth,
    dashboard) first, then Auth → Dashboard (every sub-page) → Settings → Public → Errors.
    Per page: page header (title, primary action); content grouped in sections/cards on the
@@ -173,7 +178,10 @@ form field or break a submit handler.
    --url <login-page>` with a test account from the user (keep `.auth/` out of git).
    Dynamic routes: re-run with `--paths` and real ids. Use `--full` before the final report
    (4 widths, performance, and the axe audit if `axe-core` is installed: `npm i -D axe-core`)
-   and `--stress` for long content.
+   and `--stress` for long content. Mobile web apps and anything used on tablets: add
+   `--devices` (emulated phones and tablets, portrait and landscape: touch targets, tablet
+   stretch, one navigation, keyboard, rotation). Installable apps: add `--pwa` (manifest,
+   icons, service worker, offline, install/update UI); `--pwa-light` for manifest + icons only.
 2. **Fix until it passes**, then look at the screenshots yourself: scripts catch broken
    rules, not taste. Do the manual 10-minute accessibility pass.
 3. **Feature regression**: walk the feature inventory (every form submits the same
@@ -238,14 +246,16 @@ Organized in six parts. **Default values for every element: `references/standard
 
 **03 Component system** — `components.md` (button, form, modal, table, card, nav, icons,
 action pair, scroller edges) · `native-ui.md` · `admin-panel.md` · `data-dashboards.md` ·
-`landing-page.md` · `mobile-app.md`
+`landing-page.md` · `mobile-app.md` · `tablet-layout.md` (size classes, rail, list–detail,
+width limits) · `pwa.md` (manifest, icons, service worker, offline, install, updates)
 
 **04 UX logic & behavior** — `ux-flows.md` · `content-clarity.md` ·
 `states-and-edge-cases.md` · `heuristics.md`
 
 **05 Responsive & accessibility** — `accessibility.md` · `performance.md` ·
 `responsive_check.js` (4 widths, layout, design, first screen, quiet space, icons, buttons,
-numbers, axe, performance, `--stress`)
+numbers, axe, performance, `--stress`) · `device_check.js` (emulated phones and tablets,
+portrait and landscape, keyboard, rotation, `--standalone`) · `pwa_check.js` (installable app)
 
 **06 Audit & quality gate** — `audit-checklist.md` · `check_all.js` (every check, one
 PASS/FAIL) · `find_pages.py` (page inventory → `REDESIGN-CHECKLIST.md`, `--verify`) ·
@@ -262,4 +272,6 @@ References live in `references/`, scripts in `scripts/` (run with `--help`).
 `examples/admin-produk.html`, `admin-statistik.html`, `styleguide.html` (quality bar) ·
 `ui-feedback.js/.css` (toast, confirm, prompt, inline validation, unsaved guard,
 tooltips) · `ui-controls.css` (native controls restyled) · `ui-scroll.js` (scroller edges) ·
-`theme.js/.css` (runtime theming) · `charts.js` (token-driven charts)
+`theme.js/.css` (runtime theming) · `charts.js` (token-driven charts) · `ui-adaptive.css`
+(nav rail, list–detail, supporting pane, feed grid, width limits, adaptive forms and sheets) ·
+`pwa/` (manifest, `sw.js`, `offline.html`, `pwa.js/.css`: install, update, offline UI)

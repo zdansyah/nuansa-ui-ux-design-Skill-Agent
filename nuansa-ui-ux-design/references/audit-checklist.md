@@ -79,6 +79,8 @@ Record findings as `page — problem — fix`, not as a wall of ticks.
 - [ ] Text overlapping images/buttons, or buttons overlapping each other?
 - [ ] Touch targets < 40px? Inputs < 16px font on iOS (causes zoom)?
 - [ ] Images without `max-width: 100%` or aspect-ratio, causing layout shift?
+- [ ] Tablet (768–1180px): one stretched column of giant cards, paragraphs wider than ~75ch, forms or buttons stretched edge to edge, bottom nav still shown next to a sidebar? (`tablet-layout.md`)
+- [ ] Actions that only appear on hover (unreachable on touch)? Orientation locked or "putar perangkat" messages?
 
 ### Feedback & states
 - [ ] Any `alert()`, `confirm()`, `prompt()`? (List from `find_native_dialogs.py`.)
@@ -127,6 +129,9 @@ Do not report done until each is true or explicitly called out as unverified.
       collapse to icon + primary in narrow cards.
 - [ ] Horizontal chip/tab rows: selected item fully visible, first item on the gutter, snap or
       edge fade, focus rings not clipped (`responsive_check.js` → scroller).
+- [ ] Mobile web app / tablet use: `device_check.js` clean on phones and tablets in both orientations
+      (touch targets, one navigation per size class, keyboard doesn't cover fields, rotation keeps input).
+- [ ] Installable app: `pwa_check.js` clean (manifest, icons, offline page, install + update UI) — `pwa.md`.
 
 **Behavior**
 - [ ] `find_native_dialogs.py` reports 0 in app code.

@@ -279,7 +279,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field__error { font-size: var(--text-xs); color: var(--color-danger); margin: 0; }
 .input, .select, .textarea { width: 100%; min-height: var(--control-height); padding: 0 var(--space-4); background: var(--color-surface-muted);
   border: 1px solid transparent; border-radius: var(--radius-sm); font-size: max(16px, var(--text-sm)); transition: border-color var(--duration), box-shadow var(--duration), background var(--duration); }
-@media (min-width: 768px) { .input, .select, .textarea { font-size: var(--text-sm); } }
+@media (min-width: 768px) and (hover: hover) { .input, .select, .textarea { font-size: var(--text-sm); } } /* touch screens keep 16px: iPhone Safari zooms smaller inputs on focus */
 .textarea { padding: var(--space-3) var(--space-4); min-height: 96px; resize: vertical; }
 .input:hover, .select:hover { border-color: var(--color-border-strong); }
 .input:focus, .select:focus, .textarea:focus { outline: none; background: var(--color-surface); border-color: var(--color-primary); box-shadow: var(--ring); }
@@ -292,7 +292,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: var(--color-surface); border: 1px solid transparent; border-radius: var(--radius-full); color: var(--color-text-muted); }
 .search:focus-within { border-color: var(--color-primary); box-shadow: var(--ring); }
 .search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--color-text); font-size: max(16px, var(--text-sm)); }
-@media (min-width: 768px) { .search input { font-size: var(--text-sm); } }
+@media (min-width: 768px) and (hover: hover) { .search input { font-size: var(--text-sm); } }
 
 /* ============ Progress, empty state, toolbar ============ */
 .progress { height: 10px; border-radius: var(--radius-full); overflow: hidden; background: repeating-linear-gradient(135deg, transparent 0 5px, rgb(17 18 20 / .07) 5px 6px), var(--color-surface-muted); }

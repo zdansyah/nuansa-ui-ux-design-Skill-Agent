@@ -172,7 +172,10 @@ container, round action buttons, a result card, and a copy toast.
 ## Mobile web app / PWA
 
 Follow `mobile-app.md`: bottom nav, app bar with circular buttons, sheets, chips, safe
-areas, thumb zone. Add a web app manifest with the brand color as `theme_color`.
+areas, thumb zone. On tablets, follow `tablet-layout.md` (navigation rail, list–detail,
+width limits), not a stretched phone layout. To make it installable (manifest, icons,
+service worker, offline page, install and update prompts), follow `pwa.md`. Verify with
+`check_all.js --devices --pwa`.
 
 ## Pages every site needs
 

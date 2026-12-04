@@ -187,6 +187,9 @@ Every card in a product follows **one** anatomy:
 | hero text + product visual | stacked, visual below | stacked, visual below or hidden if decorative |
 | table | scroll container | stacked rows / row-cards |
 
+Tablets get their own layouts (navigation rail, list–detail, supporting pane, width limits)
+instead of a stretched phone column: see `tablet-layout.md`.
+
 When stacking, keep the **reading order** (headline → value → action) and the **left
 edge** (16px gutter) consistent. On phones, hero headlines stay big (40–56px) with tight
 tracking; that's what keeps a mobile layout from feeling generic.
