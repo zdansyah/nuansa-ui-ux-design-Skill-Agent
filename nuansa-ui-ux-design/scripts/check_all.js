@@ -20,6 +20,7 @@
  *   --full               All widths, accessibility (axe) and performance.
  *   --stress             Add the stress pass (long text, big numbers).
  *   --no-states          Skip state_check.js (forms, modals, data states, hover/focus).
+ *   --no-composition     Skip composition_check.js (balanced gaps, bottom stack, edges).
  *   --devices [set]      Add device_check.js: emulated phones and tablets, portrait and landscape
  *                        (touch targets, tablet stretch, two navigations, keyboard, rotation…).
  *                        Optional set: default | quick | phones | tablets | all (default: default).
@@ -34,6 +35,7 @@
  *   3. Responsive + design, logged out   responsive_check.js on auth / public / error routes
  *   4. Responsive + design, logged in    responsive_check.js on dashboard / settings routes (with --storage)
  *      + state_check.js on the same routes: empty-form validation, modals, empty/error/slow data, hover/focus
+ *      + composition_check.js on the same routes: dead gaps, touching surfaces, bottom stack, near-miss edges (3 phone heights, tablet, desktop)
  *   5. Buttons across all pages          same heights and corners everywhere (logged-in and logged-out pages together)
  *   6. Style fragmentation (info)        style_audit.py summary
  *   Optional: Devices (--devices)        device_check.js on the same routes and sessions
@@ -62,6 +64,7 @@ function parseArgs(argv) {
     else if (k === '--full') a.full = true;
     else if (k === '--stress') a.stress = true;
     else if (k === '--no-states') a.noStates = true;
+    else if (k === '--no-composition') a.noComposition = true;
     else if (k === '--devices') a.devices = argv[i + 1] && !argv[i + 1].startsWith('--') ? next() : 'default';
     else if (k === '--pwa') a.pwa = 'full';
     else if (k === '--pwa-light') a.pwa = 'light';
@@ -215,6 +218,12 @@ function lastLine(out, re) {
         const stLines = st.out.split('\n').filter((l) => /^✗|^\s{4}(?!\(info\))\S/.test(l)).slice(0, 40);
         if (stLines.length) console.log(stLines.join('\n'));
         add(`States & interactions (${label})`, st.code === 0 ? 'PASS' : 'FAIL', lastLine(st.out, /issue\(s\) found|No issues found/).replace(/ — state screenshots.*/, '') + ' — forms empty, modals, empty/error/loading data, hover/focus');
+      }
+      if (!args.noComposition) {
+        const cp = await runAsync(process.execPath, [path.join(HERE, 'composition_check.js'), '--url', base, '--paths', ...list, '--out', path.join(out, `composition-${key}`), ...(storage ? ['--storage', storage] : [])]);
+        const cpLines = cp.out.split('\n').filter((l) => /^✗|^\s{4}(?!\(info\))\S/.test(l)).slice(0, 40);
+        if (cpLines.length) console.log(cpLines.join('\n'));
+        add(`Composition (${label})`, cp.code === 0 ? 'PASS' : 'FAIL', lastLine(cp.out, /issue\(s\) found|No issues found/).replace(/ — annotated screenshots.*/, '') + ' — balanced gaps, bottom stack, edges');
       }
     }
     if (args.devices) {

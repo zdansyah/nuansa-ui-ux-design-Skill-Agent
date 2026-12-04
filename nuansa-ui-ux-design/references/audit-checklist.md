@@ -127,6 +127,9 @@ Do not report done until each is true or explicitly called out as unverified.
       buttons side by side share one height (`responsive_check.js` → cramped / uneven).
 - [ ] Card action pairs are equal width (or icon + primary), pinned to the card bottom, and
       collapse to icon + primary in narrow cards.
+- [ ] Composition (`composition_check.js` clean, annotated screenshots reviewed): no dead gaps, no
+      rounded surfaces touching, leftover height on app screens given to one element (same
+      picture at 740/852/915px tall), bottom stack in one 12px rhythm, nothing overlapping, edges on the gutter.
 - [ ] Horizontal chip/tab rows: selected item fully visible, first item on the gutter, snap or
       edge fade, focus rings not clipped (`responsive_check.js` → scroller).
 - [ ] Mobile web app / tablet use: `device_check.js` clean on phones and tablets in both orientations

@@ -70,6 +70,10 @@ Variants seen in modern apps:
 @media (min-width: 1024px) { .bottom-nav { display: none; } } /* desktop uses sidebar/topnav */
 body.has-bottom-nav { padding-bottom: 96px; } /* content never hides behind the bar */
 ```
+- A cart/action bar above the bottom nav, a FAB and the nav are **one bottom stack**: 12px
+  between items (measured from a raised button's top), the last content 12–16px above it,
+  nothing overlapping, edges on the content gutter. On screens that don't fill the height,
+  one element absorbs the leftover (`composition.md`, `assets/ui-screen.css`).
 - Icons with labels when possible; icon-only requires `aria-label` and very familiar icons.
 - On desktop, the same destinations live in a sidebar/top nav — same routes, different layout.
 - App-like UIs with a tablet layout swap the bottom nav for a **navigation rail** from 640px

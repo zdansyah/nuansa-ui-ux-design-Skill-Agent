@@ -24,6 +24,7 @@ match common practice in well-made product UIs.
 | Element | Default | Details | Checked by |
 |---|---|---|---|
 | Spacing | 4, 8, 12, 16, 24, 32, 48 (sections 64, 96, 128; 20 and 40 only inside components) | `visual-fundamentals.md` §1 | `responsive_check.js` off-scale spacing |
+| Composition | gap matches the relationship (4–8 parts · 8–16 items · 24–32 groups · 48+ sections); no gap ≥ 2.5× its neighbors without a section start; rounded surfaces ≥ 8px apart; app screens: one element absorbs leftover height, last group 12–16px above the bottom stack, stack items 12px apart; every surface on the gutter | `composition.md` | `composition_check.js` |
 | Grid | one container (1200–1280px), 12 columns on desktop, columns follow the content (`auto-fill, minmax()`) | `layout-system.md` | near-miss alignment |
 | Typography | body 16px public / 14–15px dense admin, never < 12px; 1–2 families; 6–8 sizes; 2–3 weights; line-height 1.5–1.6 body, 1.1–1.3 headings | `visual-fundamentals.md` §5 | families, sizes, weights, heading order |
 | Icons | one family, 16 / 20 / 24px, one stroke (1.5–2), `currentColor` | `components.md` → Icons | icon sources, sizes, strokes |

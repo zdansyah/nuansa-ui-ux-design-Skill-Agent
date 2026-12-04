@@ -117,6 +117,8 @@ Pick values from the scale and keep them fixed per relationship:
 | between sections | 64px | 96–128px |
 
 Write these as tokens (`--space-*`) or utility classes, and never "eyeball" a 13px margin.
+Whether the gaps are *balanced* (no dead gaps, nothing touching, the bottom stack in one
+rhythm, leftover height assigned) is covered in `composition.md`.
 
 ## Card anatomy
 
