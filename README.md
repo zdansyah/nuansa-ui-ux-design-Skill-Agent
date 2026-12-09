@@ -7,7 +7,8 @@ diganti temanya**, tanpa merusak fitur yang sudah berjalan.
 
 **Cocok untuk:** company profile, landing page/SaaS, toko online, blog/berita/dokumentasi,
 portfolio, booking/jasa, kursus online, admin panel/dashboard, layanan publik/formulir,
-halaman login, tool satu fungsi, dan web app mobile/PWA.
+halaman login, tool satu fungsi, web app mobile, tampilan tablet, dan aplikasi yang bisa
+dipasang di HP (PWA).
 
 ## Satu standar kualitas, wajah berbeda untuk tiap web
 
@@ -40,12 +41,15 @@ nuansa-ui-ux-design/
 │   ├── admin-panel.md           # Layout sidebar/topbar, grup menu, dashboard bento, tabel, filter
 │   ├── style-presets.md         # 7 gaya: Clean Pro, Soft Bento, Mono + Accent, Status Pastel, Editorial Neutral, Soft Glass, Pastel Blocks
 │   ├── standards.md             # Lembar standar: angka default semua elemen (spacing, tipografi, ikon, card, tombol, form, modal, tabel, state) dalam 6 bagian
+│   ├── composition.md           # Komposisi jarak: dekat = satu kelompok, tanpa celah mati/nempel, sisa ruang layar, tumpukan bawah (bar, FAB, nav), pinggir sejajar
 │   ├── visual-fundamentals.md   # 5 dasar desain: grid + kelipatan 4/8, whitespace, hierarki, warna 60-30-10, maks 2 font
 │   ├── frameworks-and-libraries.md # Bootstrap, AdminLTE/Stisla/Mazer, Tailwind, shadcn, MUI, Ant, Vuetify, Element Plus, Filament, library ikon
 │   ├── reference-images.md      # Gambar referensi user: ambil "rasa"-nya, buang ramainya, tetap menarik
 │   ├── layout-system.md         # Logika tata letak rapi: grid, garis sejajar, split header, ritme spacing, anatomi kartu
 │   ├── landing-page.md          # Formula landing page: hero, stat strip, langkah, bento fitur + mini-demo, CTA, copywriting
 │   ├── mobile-app.md            # Bottom nav, app bar, bottom sheet, onboarding, safe area
+│   ├── tablet-layout.md         # Tablet & layar besar: kelas ukuran, rail menu, daftar+detail, batas lebar, rotasi, HP lipat
+│   ├── pwa.md                   # Aplikasi yang bisa dipasang: manifest, ikon, service worker, offline, tombol pasang, update
 │   ├── theming.md               # Ganti warna seluruh web dari satu tempat + mode gelap
 │   └── native-ui.md             # Hilangkan semua tampilan bawaan browser/Windows (popup, balon validasi, kontrol)
 ├── assets/
@@ -55,6 +59,9 @@ nuansa-ui-ux-design/
 │   ├── charts.js                # Grafik bar & area tanpa library: satu data disorot, tooltip, aksesibel
 │   ├── ui-controls.css          # Checkbox, radio, select, file input, scrollbar, autofill ikut design system
 │   ├── ui-scroll.js             # Baris chip/tab yang di-scroll: chip aktif selalu kelihatan, fade di sisi yang tersembunyi
+│   ├── ui-screen.css            # Layar aplikasi: satu elemen menyerap sisa tinggi, kontrol berkumpul di bawah, tumpukan bawah satu ritme
+│   ├── ui-adaptive.css          # Mekanik tablet: rail menu, daftar+detail, panel samping, grid, batas lebar, form & sheet adaptif
+│   ├── pwa/                     # Template PWA: manifest, sw.js, offline.html, pwa.js/.css (banner offline & update, tombol pasang, panduan iOS)
 │   └── theme.js / .css          # Engine tema runtime + panel pemilih warna (Theme.apply, Theme.mountPicker)
 ├── scripts/
 │   ├── check_all.js             # SATU perintah untuk semua cek → LULUS/GAGAL (cakupan halaman, alert, responsif, desain, tombol antar halaman)
@@ -63,6 +70,9 @@ nuansa-ui-ux-design/
 │   ├── find_pages.py            # Daftar SEMUA halaman (auth, sub-halaman dashboard, modal, tab, 404) → REDESIGN-CHECKLIST.md + cek akhir --verify
 │   ├── find_native_dialogs.py   # Cari semua alert/confirm/prompt di project
 │   ├── style_audit.py           # Ukur kekacauan styling (warna, font-size, inline style, !important)
+│   ├── composition_check.js     # Celah mati, permukaan nempel, tumpukan bawah tabrakan/tidak rata, pinggir meleset; 3 tinggi HP + tablet + desktop, screenshot bertanda
+│   ├── device_check.js          # Emulasi HP & tablet asli (potret + lanskap): target sentuh, tablet melar, dua menu, keyboard, rotasi, --standalone
+│   ├── pwa_check.js             # Cek PWA: manifest, ikon (zona aman maskable), tag di semua halaman, service worker, offline, tombol pasang/update
 │   ├── responsive_check.js      # Screenshot 4 ukuran + overflow/tabrakan/meleset/kebanyakan teks + disiplin desain (font, spacing, 60-30-10, hierarki) + aksesibilitas (axe) + performa + stress test
 │   ├── extract_colors.py        # Ambil palet warna dari logo / gambar referensi
 │   ├── analyze_references.py    # Ukur gambar referensi (warna, ramai/tenang) dan sarankan apa yang diambil
@@ -140,6 +150,24 @@ web bisa diganti".
   "Keranjang + Beli" di kartu sempit otomatis jadi ikon + tombol utama, baris chip yang di-scroll tidak
   kepotong di pinggir dan chip aktif selalu kelihatan. Semuanya dicek otomatis oleh `responsive_check.js`.
 - **Verifikasi otomatis**: cek overflow, elemen bertabrakan, teks terpotong, touch target kecil di 375/768/1280/1440px.
+- **Tablet punya tata letak sendiri**: bukan kolom HP yang dilebarkan. Bottom nav berubah jadi rail menu di samping
+  (≥ 640px), daftar + detail berdampingan (≥ 1024px), teks maksimal ~70 karakter per baris, form maksimal 640px,
+  aksi yang muncul saat hover tetap bisa dijangkau di layar sentuh, dan orientasi tidak dikunci.
+  `device_check.js` mengecek di HP dan tablet asli yang diemulasi (iPhone, Pixel, iPad mini/Air/Pro, Galaxy Tab),
+  potret dan lanskap, termasuk keyboard di layar yang menutupi kolom isian dan isian yang hilang saat layar diputar.
+- **Bisa dipasang di HP (PWA)**: template manifest, ikon, service worker (halaman: jaringan dulu → offline page;
+  file statis: cache dulu), halaman offline, banner "Kamu sedang offline", banner "Versi baru tersedia · Muat ulang",
+  dan tombol "Pasang aplikasi" buatan sendiri (bukan popup browser), plus panduan khusus iPhone/iPad.
+  `pwa_check.js` menguji semuanya, termasuk membuka aplikasi dalam keadaan offline. Ini juga dasar untuk dibungkus
+  jadi APK nanti.
+- **Jarak yang seimbang, bukan cuma angka yang benar**: jarak harus sesuai hubungan (yang berkaitan dekat, beda
+  kelompok jelas terpisah). `composition_check.js` menandai celah mati (misalnya 8px antar baris lalu tiba-tiba
+  70px kosong), kartu/tombol yang nempel, bar Bayar + tombol bulat + bottom nav yang jaraknya tidak rata atau
+  bertabrakan, dan pinggir yang meleset 1–6px dari garis tepi. Dicek di 3 tinggi HP, jadi celah yang makin lebar
+  di HP tinggi ikut ketahuan, lalu disimpan screenshot dengan tanda merah di setiap masalah. Ikut berjalan di
+  `check_all.js` (lewati dengan `--no-composition`).
+- **Opsional di cek akhir**: `check_all.js --devices --pwa` menambahkan cek HP/tablet dan PWA. Tanpa flag ini,
+  `check_all.js` berjalan persis seperti sebelumnya (kalau ada manifest, hanya muncul info).
 
 ## Uji cepat script
 
@@ -148,6 +176,10 @@ python nuansa-ui-ux-design/scripts/find_native_dialogs.py path/ke/project
 python nuansa-ui-ux-design/scripts/style_audit.py path/ke/project
 npm i -D axe-core   # opsional, untuk cek aksesibilitas
 node   nuansa-ui-ux-design/scripts/responsive_check.js --url http://localhost:8000 --paths / /admin --stress --slow
+node   nuansa-ui-ux-design/scripts/composition_check.js --url http://localhost:8000 --paths / /kasir
+node   nuansa-ui-ux-design/scripts/device_check.js --url http://localhost:8000 --paths / /pesanan --devices tablets
+node   nuansa-ui-ux-design/scripts/pwa_check.js --url http://localhost:8000 --paths / /pesanan --root public
+node   nuansa-ui-ux-design/scripts/check_all.js --root . --url http://localhost:8000 --devices --pwa
 node   nuansa-ui-ux-design/scripts/before_after.js --before ui-before --after ui-after --out ui-report
 python nuansa-ui-ux-design/scripts/make_styleguide.py --tokens css/tokens.css --css css/components.css --out styleguide.html
 ```

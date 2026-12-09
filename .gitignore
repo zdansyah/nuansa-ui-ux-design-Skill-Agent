@@ -12,3 +12,6 @@ responsive-report/
 
 # Login sessions from login_state.js (live cookies — never commit)
 .auth/
+ui-devices/
+ui-pwa/
+ui-composition/

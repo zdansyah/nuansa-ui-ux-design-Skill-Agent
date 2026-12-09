@@ -4,6 +4,10 @@ For mobile web, PWAs, and the mobile layout of any responsive site. Mobile is no
 shrunken desktop: navigation moves to the bottom, actions move to the thumb zone, and
 content becomes a vertical stack of cards and sheets.
 
+Tablets and large phones in landscape have their own layouts (navigation rail, list–detail,
+width limits): `tablet-layout.md`. Installing to the home screen, offline and updates:
+`pwa.md`. Both are checked on emulated devices by `device_check.js` and `pwa_check.js`.
+
 ## Contents
 - Viewport & safe areas
 - Thumb zone & touch targets
@@ -66,8 +70,14 @@ Variants seen in modern apps:
 @media (min-width: 1024px) { .bottom-nav { display: none; } } /* desktop uses sidebar/topnav */
 body.has-bottom-nav { padding-bottom: 96px; } /* content never hides behind the bar */
 ```
+- A cart/action bar above the bottom nav, a FAB and the nav are **one bottom stack**: 12px
+  between items (measured from a raised button's top), the last content 12–16px above it,
+  nothing overlapping, edges on the content gutter. On screens that don't fill the height,
+  one element absorbs the leftover (`composition.md`, `assets/ui-screen.css`).
 - Icons with labels when possible; icon-only requires `aria-label` and very familiar icons.
 - On desktop, the same destinations live in a sidebar/top nav — same routes, different layout.
+- App-like UIs with a tablet layout swap the bottom nav for a **navigation rail** from 640px
+  (`tablet-layout.md`, `.nav-rail` in `assets/ui-adaptive.css`); never show both at once.
 
 ## Cards, lists & sheets
 
@@ -96,6 +106,8 @@ body.has-bottom-nav { padding-bottom: 96px; } /* content never hides behind the 
 - One column, labels above, generous spacing.
 - Correct `type`/`inputmode`/`autocomplete` (`email`, `tel`, `numeric`, `one-time-code`).
 - Sticky bottom action bar for the submit button on long forms.
+- The on-screen keyboard takes ~half the screen: the focused field must stay visible and
+  not sit under a fixed bar (`device_check.js` simulates this on phones).
 - Pickers (date, select) as bottom sheets in app-like UIs; native inputs are acceptable
   and often better on mobile web.
 

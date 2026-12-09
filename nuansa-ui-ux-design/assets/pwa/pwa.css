@@ -1,0 +1,48 @@
+/* pwa.css — offline / update banners and the iOS install sheet for pwa.js.
+ * Token-driven with fallbacks; restyle through the project's tokens, not here. */
+
+.pwa-banner {
+  position: fixed; z-index: var(--z-toast, 1400);
+  left: max(var(--space-4, 16px), env(safe-area-inset-left));
+  right: max(var(--space-4, 16px), env(safe-area-inset-right));
+  top: max(var(--space-3, 12px), env(safe-area-inset-top));   /* top: never covers the bottom nav */
+  display: flex; align-items: center; gap: var(--space-3, 12px);
+  max-width: 560px; margin-inline: auto; padding: var(--space-3, 12px) var(--space-4, 16px);
+  background: var(--color-ink, #111214); color: var(--color-on-ink, #fff);
+  border-radius: var(--radius-md, 16px); box-shadow: var(--shadow-lg, 0 18px 48px rgb(0 0 0 / .14));
+  font-size: var(--text-sm, .875rem); line-height: 1.4;
+}
+.pwa-banner__body { flex: 1; min-width: 0; }
+.pwa-banner__title { margin: 0; font-weight: var(--weight-semibold, 600); }
+.pwa-banner__hint { margin: 2px 0 0; opacity: .75; font-size: var(--text-xs, .75rem); }
+.pwa-banner__action {
+  flex: none; height: var(--control-height-sm, 32px); padding: 0 var(--space-3, 12px); border: 0; cursor: pointer;
+  border-radius: var(--radius-control, 9999px); background: var(--color-on-ink, #fff); color: var(--color-ink, #111214);
+  font: inherit; font-weight: var(--weight-semibold, 600);
+}
+.pwa-banner__close {
+  flex: none; width: 32px; height: 32px; border: 0; border-radius: var(--radius-full, 9999px); cursor: pointer;
+  background: transparent; color: inherit; font-size: 20px; line-height: 1;
+}
+.pwa-banner__action:focus-visible, .pwa-banner__close:focus-visible, .pwa-sheet__ok:focus-visible { outline: none; box-shadow: var(--ring, 0 0 0 3px rgb(255 255 255 / .5)); }
+@media (hover: hover) { .pwa-banner__close:hover { background: rgb(255 255 255 / .12); } }
+
+.pwa-sheet-backdrop { position: fixed; inset: 0; z-index: var(--z-modal, 1300); background: rgb(0 0 0 / .4); }
+.pwa-sheet {
+  position: fixed; z-index: calc(var(--z-modal, 1300) + 1); left: 0; right: 0; bottom: 0;
+  max-width: 480px; margin-inline: auto;
+  padding: var(--space-6, 24px) var(--space-6, 24px) max(var(--space-6, 24px), env(safe-area-inset-bottom));
+  background: var(--color-surface, #fff); color: var(--color-text, #111214);
+  border-radius: var(--radius-lg, 24px) var(--radius-lg, 24px) 0 0; box-shadow: var(--shadow-lg, 0 18px 48px rgb(0 0 0 / .14));
+}
+@media (min-width: 640px) { .pwa-sheet { bottom: 50%; transform: translateY(50%); border-radius: var(--radius-lg, 24px); } }
+.pwa-sheet__title { margin: 0 0 var(--space-4, 16px); font-size: var(--text-lg, 1.125rem); font-weight: var(--weight-semibold, 600); }
+.pwa-sheet__steps { margin: 0 0 var(--space-6, 24px); padding-left: var(--space-6, 24px); display: grid; gap: var(--space-2, 8px); color: var(--color-text-muted, #6a6f78); }
+.pwa-sheet__ok {
+  width: 100%; height: var(--control-height, 40px); border: 0; cursor: pointer; border-radius: var(--radius-control, 9999px);
+  background: var(--color-action, var(--color-ink, #111214)); color: var(--color-on-action, #fff); font: inherit; font-weight: var(--weight-semibold, 600);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pwa-banner { animation: pwa-in var(--duration, 160ms) var(--ease, ease) both; }
+  @keyframes pwa-in { from { opacity: 0; transform: translateY(-8px); } }
+}

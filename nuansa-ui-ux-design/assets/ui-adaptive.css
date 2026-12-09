@@ -1,0 +1,163 @@
+/* ui-adaptive.css — tablet & large-screen mechanics (references/tablet-layout.md).
+ * Optional add-on: load it after the project's tokens/components (nuansa.css or your own).
+ * It only adds new classes; nothing here restyles existing components.
+ *
+ *   .app-adaptive        shell that swaps bottom nav (compact) for a nav rail (≥ 640px)
+ *   .nav-rail            the rail: same items as the bottom nav, sideways
+ *   .list-detail         one pane on phones, list + detail side by side from 1024px
+ *   .with-side           main + supporting pane (filters, summary) from 1024px
+ *   .feed                collection grid whose columns follow the space
+ *   .measure / .form-width / .stack-width   stop content from stretching on tablets
+ *   .form-fluid / .btn-fluid  form fields side by side and a natural-width button when the card is wide
+ *   .sheet--adaptive     bottom sheet on phones, capped/centered from 640px
+ *   .side-sheet          edit panel from the right on expanded screens
+ *   .reveal-on-hover     actions shown on hover where hover exists, always on touch
+ *
+ * Uses the skill's token names with fallbacks, so it also works on a project with
+ * different tokens (map them, don't add a second set of values).
+ */
+
+:root {
+  --rail-width: 80px;
+  --pane-list: 360px;     /* list pane in list–detail (320–380px) */
+  --pane-side: 320px;     /* supporting pane (280–360px) */
+}
+
+/* ============ Navigation rail ============ */
+.nav-rail { display: none; }
+@media (min-width: 640px) {
+  .nav-rail {
+    display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1, 4px);
+    position: fixed; inset: 0 auto 0 0; z-index: var(--z-sticky, 1100);
+    width: calc(var(--rail-width) + env(safe-area-inset-left));
+    padding: max(var(--space-3, 12px), env(safe-area-inset-top)) var(--space-2, 8px) max(var(--space-3, 12px), env(safe-area-inset-bottom));
+    padding-left: calc(var(--space-2, 8px) + env(safe-area-inset-left));
+    background: var(--color-surface, #fff); border-right: 1px solid var(--color-border, #eceef1);
+    overflow-y: auto;
+  }
+  .nav-rail__action { /* main create action: first item, not a floating FAB */
+    display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto var(--space-3, 12px);
+    border-radius: var(--radius-md, 16px); background: var(--color-action, var(--color-primary, #111)); color: var(--color-on-action, #fff);
+  }
+  .nav-rail__item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1, 4px);
+    min-height: 56px; padding: var(--space-1, 4px) 0; border-radius: var(--radius-md, 16px);
+    color: var(--color-text-muted, #6a6f78); font-size: var(--text-xs, .75rem); font-weight: var(--weight-medium, 500);
+    text-align: center; text-decoration: none; line-height: 1.2;
+  }
+  .nav-rail__item svg { width: 24px; height: 24px; }
+  .nav-rail__item[aria-current="page"] { color: var(--color-text, #111); }
+  .nav-rail__item[aria-current="page"] .nav-rail__icon { background: var(--color-primary-soft, #efedff); color: var(--color-primary-text, var(--color-text, #111)); }
+  .nav-rail__icon { display: grid; place-items: center; width: 56px; height: 32px; border-radius: var(--radius-full, 9999px); }
+  .nav-rail__foot { margin-top: auto; }
+
+  /* Only one navigation at a time */
+  .app-adaptive .bottom-nav { display: none; }
+  .app-adaptive { padding-left: calc(var(--rail-width) + env(safe-area-inset-left)); }
+  body.has-bottom-nav.app-adaptive, .app-adaptive.has-bottom-nav { padding-bottom: 0; }
+}
+@media (hover: hover) {
+  .nav-rail__item:hover .nav-rail__icon { background: var(--color-surface-muted, #f5f6f8); }
+}
+.nav-rail__item:focus-visible { outline: none; box-shadow: var(--ring, 0 0 0 3px rgb(0 0 0 / .2)); }
+
+/* ============ List–detail ============ */
+/* Markup: <div class="list-detail" data-state="list|detail">
+ *           <section class="list-detail__list">…</section>
+ *           <section class="list-detail__detail">…</section>
+ *         </div>
+ * Compact: data-state decides which pane shows (set it from the URL).
+ * Expanded: both panes, each scrolls on its own. */
+.list-detail { display: block; min-height: 0; }
+.list-detail[data-state="detail"] > .list-detail__list,
+.list-detail:not([data-state="detail"]) > .list-detail__detail { display: none; }
+.list-detail__back { display: inline-flex; }
+@media (min-width: 1024px) {
+  .list-detail {
+    display: grid; grid-template-columns: var(--pane-list) minmax(0, 1fr);
+    height: calc(100dvh - var(--topbar-height, 0px)); overflow: hidden;
+  }
+  .list-detail > .list-detail__list,
+  .list-detail > .list-detail__detail { display: block !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .list-detail > .list-detail__list { border-right: 1px solid var(--color-border, #eceef1); }
+  .list-detail__back { display: none; }
+}
+.list-detail__row[aria-current="true"] { background: var(--color-primary-soft, #efedff); }
+.list-detail__placeholder { /* empty detail pane: never a blank white area */
+  display: grid; place-items: center; align-content: center; gap: var(--space-3, 12px);
+  min-height: 60%; padding: var(--space-8, 32px); text-align: center; color: var(--color-text-muted, #6a6f78);
+}
+.list-detail__placeholder svg { width: 40px; height: 40px; opacity: .6; }
+
+/* ============ Main + supporting pane ============ */
+.with-side { display: grid; gap: var(--space-6, 24px); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1024px) {
+  .with-side { grid-template-columns: minmax(0, 1fr) var(--pane-side); }
+  .with-side__aside { position: sticky; top: calc(var(--topbar-height, 0px) + var(--space-4, 16px)); }
+}
+
+/* ============ Feed / collection grid ============ */
+.feed { display: grid; gap: var(--space-4, 16px); grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--feed-min, 220px)), 1fr)); }
+.feed--compact { --feed-min: 150px; }   /* 2 small cards on phones */
+.feed--rich { --feed-min: 300px; }      /* 1 on phones, 2–3 on tablets */
+.card-host { container-type: inline-size; }
+
+/* ============ Width limits ============ */
+.measure { max-width: 70ch; }
+.form-width { max-width: 640px; }
+.stack-width { max-width: 720px; }
+.center-block { margin-inline: auto; }
+@media (min-width: 640px) {
+  .btn-block-compact { width: auto; min-width: 120px; } /* full-width buttons only on phones */
+}
+@media (max-width: 639px) {
+  .btn-block-compact { width: 100%; }
+}
+
+/* ============ Forms that adapt to their card ============ */
+/* <form class="card card-host"> … <div class="form-fluid">fields…</div> <button class="btn btn--primary btn-fluid">
+ * Narrow card (phone, side column): stacked fields, full-width button.
+ * Wide card (tablet, full-width row): fields side by side, button at its natural width. */
+.form-fluid { display: grid; gap: var(--space-4, 16px); }
+.btn-fluid { width: 100%; }
+@container (min-width: 560px) {
+  .form-fluid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .form-fluid > .form-fluid__full { grid-column: 1 / -1; }
+  .btn-fluid { width: auto; min-width: 120px; justify-self: start; align-self: flex-start; }
+}
+
+/* ============ Sheets ============ */
+.sheet--adaptive {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-modal, 1300);
+  max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--space-4, 16px) var(--space-4, 16px) max(var(--space-4, 16px), env(safe-area-inset-bottom));
+  background: var(--color-surface, #fff); border-radius: var(--radius-lg, 24px) var(--radius-lg, 24px) 0 0; box-shadow: var(--shadow-lg, 0 18px 48px rgb(0 0 0 / .14));
+}
+@media (min-width: 640px) {
+  .sheet--adaptive { left: 50%; right: auto; bottom: 50%; width: min(640px, calc(100vw - 2 * var(--space-6, 24px)));
+    transform: translate(-50%, 50%); border-radius: var(--radius-lg, 24px); max-height: min(85dvh, 760px); }
+  .sheet--adaptive .sheet__handle { display: none; }
+}
+.side-sheet {
+  position: fixed; inset: 0 0 0 auto; z-index: var(--z-modal, 1300); width: 100%;
+  overflow-y: auto; overscroll-behavior: contain; background: var(--color-surface, #fff); box-shadow: var(--shadow-lg, 0 18px 48px rgb(0 0 0 / .14));
+  padding: max(var(--space-4, 16px), env(safe-area-inset-top)) max(var(--space-4, 16px), env(safe-area-inset-right)) max(var(--space-4, 16px), env(safe-area-inset-bottom)) var(--space-4, 16px);
+}
+@media (min-width: 640px) { .side-sheet { width: min(480px, 90vw); border-radius: var(--radius-lg, 24px) 0 0 var(--radius-lg, 24px); } }
+
+/* ============ Touch vs pointer ============ */
+.reveal-on-hover { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .reveal-host .reveal-on-hover { opacity: 0; transition: opacity var(--duration, 160ms) var(--ease, ease); }
+  .reveal-host:hover .reveal-on-hover, .reveal-host:focus-within .reveal-on-hover { opacity: 1; }
+}
+@media (pointer: coarse) {
+  .touch-target { min-width: 44px; min-height: 44px; }
+}
+
+/* ============ Short height (phone landscape) ============ */
+@media (max-height: 499px) and (orientation: landscape) {
+  .app-bar--large .app-bar__title { font-size: var(--text-xl, 1.25rem); }  /* large titles shrink */
+  .sticky-cta { position: static; }                                        /* no stacked sticky bars */
+  .app-top, .app-bottom { padding-inline: max(var(--space-4, 16px), env(safe-area-inset-left), env(safe-area-inset-right)); }
+}

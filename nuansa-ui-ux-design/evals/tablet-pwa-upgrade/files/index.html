@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Pesanan</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, sans-serif; background: #f4f4f4; color: #222; padding-bottom: 20px; }
+  header { background: #0a7; color: #fff; padding: 14px 16px; font-size: 20px; font-weight: bold; position: sticky; top: 0; }
+  .wrap { padding: 12px; }
+  .intro { color: #666; font-size: 13px; line-height: 1.4; }
+  .filters button { padding: 6px 10px; border: 1px solid #0a7; background: #fff; color: #0a7; border-radius: 4px; font-size: 12px; margin-right: 4px; }
+  .filters button.on { background: #0a7; color: #fff; }
+  .order { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin: 10px 0; position: relative; }
+  .order h3 { margin: 0 0 4px; font-size: 15px; }
+  .order .meta { color: #777; font-size: 12px; }
+  .order .price { font-weight: bold; float: right; }
+  .order .del { position: absolute; right: 8px; bottom: 8px; opacity: 0; background: #d33; color: #fff; border: 0; border-radius: 4px; padding: 4px 8px; font-size: 11px; }
+  .order:hover .del { opacity: 1; }
+  .detail { display: none; background: #fff; border-radius: 8px; padding: 16px; margin-top: 10px; }
+  .detail.open { display: block; }
+  form { background: #fff; border-radius: 8px; padding: 12px; margin-top: 16px; }
+  form input, form select { width: 100%; padding: 8px; margin: 4px 0 10px; font-size: 13px; border: 1px solid #ccc; border-radius: 4px; }
+  form button { width: 100%; padding: 12px; background: #0a7; color: #fff; border: 0; border-radius: 6px; font-size: 15px; }
+  nav.bottom { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #fff; border-top: 1px solid #ddd; }
+  nav.bottom a { flex: 1; text-align: center; padding: 10px 0; color: #555; text-decoration: none; font-size: 12px; }
+  nav.bottom a.active { color: #0a7; font-weight: bold; }
+</style>
+</head>
+<body>
+<header>Pesanan Toko</header>
+<div class="wrap">
+  <p class="intro">Selamat datang di aplikasi pesanan toko kami. Di halaman ini Anda dapat melihat semua pesanan yang masuk, memfilter berdasarkan status, melihat detail setiap pesanan dengan menekan kartunya, menghapus pesanan yang dibatalkan, serta menambahkan pesanan baru melalui formulir di bagian bawah halaman ini.</p>
+  <div class="filters" id="filters">
+    <button class="on" data-status="semua">Semua</button>
+    <button data-status="baru">Baru</button>
+    <button data-status="dikirim">Dikirim</button>
+    <button data-status="selesai">Selesai</button>
+  </div>
+  <div id="list"></div>
+  <div class="detail" id="detail"></div>
+
+  <form id="form-pesanan" action="#tambah" method="get">
+    <h3>Tambah pesanan</h3>
+    <label for="nama">Nama pelanggan</label>
+    <input id="nama" name="nama">
+    <label for="produk">Produk</label>
+    <input id="produk" name="produk">
+    <label for="total">Total (Rp)</label>
+    <input id="total" name="total" type="number">
+    <label for="status">Status</label>
+    <select id="status" name="status"><option value="baru">Baru</option><option value="dikirim">Dikirim</option><option value="selesai">Selesai</option></select>
+    <button type="submit">Simpan Pesanan</button>
+  </form>
+</div>
+<nav class="bottom">
+  <a href="#" class="active">Pesanan</a>
+  <a href="#produk">Produk</a>
+  <a href="#laporan">Laporan</a>
+  <a href="#akun">Akun</a>
+</nav>
+<script>
+  var orders = [
+    { id: 1, nama: 'Budi Santoso', produk: 'Kaos Polos Hitam x2', total: 150000, status: 'baru', alamat: 'Jl. Melati 12, Bandung' },
+    { id: 2, nama: 'Sari Dewi', produk: 'Kemeja Flanel', total: 210000, status: 'dikirim', alamat: 'Jl. Kenanga 5, Jakarta' },
+    { id: 3, nama: 'Andi Wijaya', produk: 'Celana Chino', total: 275000, status: 'selesai', alamat: 'Jl. Mawar 8, Surabaya' },
+    { id: 4, nama: 'Rina Putri', produk: 'Jaket Denim', total: 389000, status: 'baru', alamat: 'Jl. Anggrek 3, Yogyakarta' }
+  ];
+  var filter = 'semua';
+  function rupiah(n) { return 'Rp' + n.toLocaleString('id-ID'); }
+  function render() {
+    var list = document.getElementById('list');
+    list.innerHTML = '';
+    orders.filter(function (o) { return filter === 'semua' || o.status === filter; }).forEach(function (o) {
+      var d = document.createElement('div');
+      d.className = 'order';
+      d.innerHTML = '<span class="price">' + rupiah(o.total) + '</span><h3>' + o.nama + '</h3><div class="meta">' + o.produk + ' · ' + o.status + '</div><button class="del">Hapus</button>';
+      d.onclick = function () { showDetail(o); };
+      d.querySelector('.del').onclick = function (e) {
+        e.stopPropagation();
+        if (confirm('Yakin hapus pesanan ' + o.nama + '?')) { orders = orders.filter(function (x) { return x.id !== o.id; }); render(); }
+      };
+      list.appendChild(d);
+    });
+  }
+  function showDetail(o) {
+    var det = document.getElementById('detail');
+    det.innerHTML = '<h3>Pesanan #' + o.id + '</h3><p>' + o.nama + '<br>' + o.produk + '<br>' + o.alamat + '</p><p><b>' + rupiah(o.total) + '</b> · ' + o.status + '</p>';
+    det.classList.add('open');
+    det.scrollIntoView();
+  }
+  document.getElementById('filters').onclick = function (e) {
+    if (!e.target.dataset.status) return;
+    filter = e.target.dataset.status;
+    [].forEach.call(this.children, function (b) { b.classList.toggle('on', b === e.target); });
+    render();
+  };
+  document.getElementById('form-pesanan').onsubmit = function (e) {
+    e.preventDefault();
+    var f = e.target;
+    if (!f.nama.value || !f.produk.value || !f.total.value) { alert('Semua kolom wajib diisi!'); return; }
+    orders.unshift({ id: Date.now(), nama: f.nama.value, produk: f.produk.value, total: Number(f.total.value), status: f.status.value, alamat: '-' });
+    f.reset();
+    render();
+    alert('Pesanan tersimpan');
+  };
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Nama Aplikasi Lengkap",
+  "short_name": "Aplikasi",
+  "description": "Satu kalimat: apa yang bisa dilakukan di aplikasi ini.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f2f3f5",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/screenshots/phone.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Tampilan di HP" },
+    { "src": "/screenshots/tablet.png", "sizes": "1920x1200", "type": "image/png", "form_factor": "wide", "label": "Tampilan di tablet" }
+  ],
+  "shortcuts": []
+}
