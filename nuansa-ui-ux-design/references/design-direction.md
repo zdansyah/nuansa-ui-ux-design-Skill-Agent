@@ -31,7 +31,7 @@ Use this file in Phase 2 to create a direction for *this* project before writing
 | Full component and data states | Surfaces (borderless, outlined, tinted, dark-first) |
 | WCAG contrast, focus, labels, touch targets | Imagery (photo, illustration, 3D, none) and icon style |
 | No native browser UI | Signature detail (the memorable thing) |
-| Responsive at 375 / 768 / 1280 / 1440 | Motion personality |
+| Responsive at 375 / 768 / 1024 / 1280 / 1440 | Motion personality |
 | Performance budget | Copy voice (formal, friendly, playful) |
 
 ## Step 1 — Read the project

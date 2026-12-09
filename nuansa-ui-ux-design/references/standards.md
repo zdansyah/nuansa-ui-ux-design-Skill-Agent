@@ -34,7 +34,7 @@ match common practice in well-made product UIs.
 | Forms | label above the field (≤ 3 words), hint below, error below in danger color + `aria-invalid`; inputs as tall as buttons; one column on phones; inputs ≥ 16px text on mobile | `components.md` → Form field | `state_check.js` empty submit, axe labels |
 | Modal | design-system dialog, never `alert/confirm/prompt`; 480–640px wide on desktop, full width or bottom sheet on phones; title + close; actions bottom right; Esc and backdrop close; focus moves in and returns | `components.md` → Modal, `native-ui.md` | `state_check.js` modals, native dialog scan |
 | Tables | text left, numbers right with tabular figures, actions last; header 12–13px muted; rows 48–56px; mobile: stacked rows or scroll inside the card | `components.md` → Table, `layout-system.md` | overflow, number formatting |
-| Responsive | tested at 375, 768, 1280, 1440px; no horizontal page scroll; touch targets ≥ 44px (min 24) | `layout-system.md`, `mobile-app.md` | `responsive_check.js` |
+| Responsive | mobile-first; tested at 375, 768, 1024, 1280, 1440px; each tier re-arranged, not shrunk; no horizontal page scroll; text ≥ 12px on phones; touch targets ≥ 44px (min 24) | `responsive.md`, `layout-system.md`, `mobile-app.md` | `responsive_check.js` |
 | States | loading (skeleton), empty (message + action), success (toast), error (message + retry), disabled (looks disabled, says why), hover / focus / active | `states-and-edge-cases.md` | `state_check.js` |
 
 ## 01 Design philosophy
@@ -80,7 +80,7 @@ what's missing and offer the first action (`states-and-edge-cases.md`).
 
 ## 05 Responsive & accessibility
 
-Mobile-first; 375 / 768 / 1280 / 1440 checked; keyboard reaches everything with a visible
+Mobile-first; 375 / 768 / 1024 / 1280 / 1440 checked, each with its own arrangement (`responsive.md`); keyboard reaches everything with a visible
 focus ring; contrast 4.5:1 text, 3:1 UI; touch targets ≥ 44px; labels on every input;
 `aria-label` on icon-only buttons; reduced motion respected (`accessibility.md`).
 

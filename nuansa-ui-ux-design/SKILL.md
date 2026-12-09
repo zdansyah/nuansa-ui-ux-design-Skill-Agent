@@ -49,8 +49,10 @@ clean structure with little text is not.
 - **Every state, not the happy path.** Check each page with empty data, a failed or slow
   request, an empty form submit, every modal and every notification, not only when all
   data is present and everything succeeds (`references/states-and-edge-cases.md`).
-- **Mobile is a layout.** Design for 360px first; nothing overflows, overlaps or needs
-  pinch-zoom.
+- **Every device gets its own layout.** Design for 360px first, then give tablet (768) and
+  small laptop (1024) their own arrangement: change columns, navigation and where actions
+  sit, never just shrink the desktop. Nothing overflows, overlaps or needs pinch-zoom
+  (`references/responsive.md`).
 - **Themeable by design.** Tokens make accent, dark mode, corners and density switchable
   from one place (`references/theming.md`).
 - **No native browser/OS UI.** No `alert/confirm/prompt`, validation bubbles, "Leave
@@ -143,8 +145,9 @@ form field or break a submit handler.
 
 ### Phase 4 — Layouts and pages
 
-1. **Layouts first** (`references/visual-fundamentals.md`, `references/layout-system.md`),
-   then by area: `landing-page.md`, `admin-panel.md`, `data-dashboards.md` (charts via the
+1. **Layouts first** (`references/visual-fundamentals.md`, `references/layout-system.md`,
+   `references/responsive.md`: mobile-first CSS, the anti-overflow baseline, what changes
+   per device tier), then by area: `landing-page.md`, `admin-panel.md`, `data-dashboards.md` (charts via the
    project's library or `assets/charts.js`), `mobile-app.md`.
 2. **Pages straight down the checklist**, 3–5 per batch: shared layouts (public, auth,
    dashboard) first, then Auth → Dashboard (every sub-page) → Settings → Public → Errors.
@@ -197,7 +200,7 @@ register, forgot password, sub-pages, modals, tabs and settings keep the old loo
   (`// ... rest unchanged`, `<!-- same as above -->`). Every file gets its real markup.
 - **Sub-views count.** A page isn't done while a tab, modal, drawer, form or table state
   still has the old style.
-- **Tick only what you checked** (new components, no legacy styling, seen at 375 and 1280px).
+- **Tick only what you checked** (new components, no legacy styling, seen at 375, 768 and 1280px).
 - **Long projects: keep going in batches** and report progress ("Auth 4/4 · Dashboard
   7/18"). Context is managed automatically; the checklist keeps your place.
 - **If you must stop**, list every unticked item under "Belum selesai" and don't call the
@@ -243,8 +246,9 @@ action pair, scroller edges) · `native-ui.md` · `admin-panel.md` · `data-dash
 **04 UX logic & behavior** — `ux-flows.md` · `content-clarity.md` ·
 `states-and-edge-cases.md` · `heuristics.md`
 
-**05 Responsive & accessibility** — `accessibility.md` · `performance.md` ·
-`responsive_check.js` (4 widths, layout, design, first screen, quiet space, icons, buttons,
+**05 Responsive & accessibility** — `responsive.md` (device tiers, anti-overflow
+baseline, forced-layout fixes, tablet) · `accessibility.md` · `performance.md` ·
+`responsive_check.js` (5 widths, overflow, forced desktop layout, layout, design, first screen, quiet space, icons, buttons,
 numbers, axe, performance, `--stress`)
 
 **06 Audit & quality gate** — `audit-checklist.md` · `check_all.js` (every check, one

@@ -16,7 +16,7 @@
  *   --checklist <file>   Coverage checklist (default: REDESIGN-CHECKLIST.md in --root).
  *   --since <git-ref>    Baseline commit for the coverage gate's "file never changed" warning.
  *   --paths <p...>       Check only these routes instead of every static route found.
- *   --widths <list>      Default 375,1280 (fast). --full uses 375,768,1280,1440 + a11y + perf.
+ *   --widths <list>      Default 375,768,1280 (phone, tablet, laptop). --full uses 375,768,1024,1280,1440 + a11y + perf.
  *   --full               All widths, accessibility (axe) and performance.
  *   --stress             Add the stress pass (long text, big numbers).
  *   --no-states          Skip state_check.js (forms, modals, data states, hover/focus).
@@ -42,7 +42,7 @@ const HERE = __dirname;
 const PY = process.env.PYTHON || (spawnSync('python3', ['--version']).status === 0 ? 'python3' : 'python');
 
 function parseArgs(argv) {
-  const a = { root: '.', widths: '375,1280', out: 'ui-check', paths: [] };
+  const a = { root: '.', widths: '375,768,1280', out: 'ui-check', paths: [] };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i], next = () => argv[++i];
     if (k === '--root') a.root = next();
@@ -165,7 +165,7 @@ function lastLine(out, re) {
   }
 
   const rcArgs = (list, sub, storage) => [path.join(HERE, 'responsive_check.js'), '--url', base, '--paths', ...list, '--out', path.join(out, sub),
-    '--widths', args.full ? '375,768,1280,1440' : args.widths, ...(args.full ? [] : ['--no-a11y', '--no-perf']), ...(args.stress ? ['--stress'] : []),
+    '--widths', args.full ? '375,768,1024,1280,1440' : args.widths, ...(args.full ? [] : ['--no-a11y', '--no-perf']), ...(args.stress ? ['--stress'] : []),
     ...(storage ? ['--storage', storage] : [])];
   const reports = [];
   if (!base) {

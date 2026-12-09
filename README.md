@@ -28,6 +28,7 @@ nuansa-ui-ux-design/
 │   ├── ux-flows.md              # Alur & struktur menu dulu: tugas utama, hitung langkah, sitemap, penamaan
 │   ├── heuristics.md            # Evaluasi 10 heuristik Nielsen dengan skor 0–4
 │   ├── states-and-edge-cases.md # Matriks state komponen, empty/error/loading, konten ekstrem
+│   ├── responsive.md            # Tiap perangkat punya susunan sendiri (HP, tablet, laptop): anti-luber, bukan desktop dipaksakan
 │   ├── accessibility.md         # WCAG 2.2 AA: cek otomatis + manual 10 menit
 │   ├── performance.md           # Core Web Vitals: LCP, CLS, gambar, font, script
 │   ├── discovery-questions.md   # Pertanyaan selera singkat (bisa dilewati): gaya warna, logo, kesan, referensi
@@ -63,7 +64,7 @@ nuansa-ui-ux-design/
 │   ├── find_pages.py            # Daftar SEMUA halaman (auth, sub-halaman dashboard, modal, tab, 404) → REDESIGN-CHECKLIST.md + cek akhir --verify
 │   ├── find_native_dialogs.py   # Cari semua alert/confirm/prompt di project
 │   ├── style_audit.py           # Ukur kekacauan styling (warna, font-size, inline style, !important)
-│   ├── responsive_check.js      # Screenshot 4 ukuran + overflow/tabrakan/meleset/kebanyakan teks + disiplin desain (font, spacing, 60-30-10, hierarki) + aksesibilitas (axe) + performa + stress test
+│   ├── responsive_check.js      # Screenshot 5 ukuran (375/768/1024/1280/1440) + overflow/layout desktop dipaksakan/tabrakan/meleset/kebanyakan teks + disiplin desain (font, spacing, 60-30-10, hierarki) + aksesibilitas (axe) + performa + stress test
 │   ├── extract_colors.py        # Ambil palet warna dari logo / gambar referensi
 │   ├── analyze_references.py    # Ukur gambar referensi (warna, ramai/tenang) dan sarankan apa yang diambil
 │   ├── extract_design.js        # Pelajari design system web referensi dari URL-nya
@@ -139,7 +140,12 @@ web bisa diganti".
 - **Detail kecil ikut rapi**: label tombol tidak mepet ke border, tombol berdampingan sama tinggi, pasangan
   "Keranjang + Beli" di kartu sempit otomatis jadi ikon + tombol utama, baris chip yang di-scroll tidak
   kepotong di pinggir dan chip aktif selalu kelihatan. Semuanya dicek otomatis oleh `responsive_check.js`.
-- **Verifikasi otomatis**: cek overflow, elemen bertabrakan, teks terpotong, touch target kecil di 375/768/1280/1440px.
+- **HP, tablet, dan laptop punya susunan sendiri**: bukan tampilan desktop yang dipaksakan mengecil. Sidebar jadi
+  drawer/rail di bawah 1024px, grid 3–4 kolom turun ke 2 lalu 1, tombol header ditumpuk atau diringkas, tabel
+  di-scroll di dalam kartunya. `responsive.md` berisi baseline CSS anti-luber dan tabel "penyebab → perbaikan";
+  `responsive_check.js` menandai **layout desktop dipaksakan** (kalimat di kolom sempit, teks < 12px di HP,
+  sidebar masih makan tempat di HP).
+- **Verifikasi otomatis**: cek overflow, elemen bertabrakan, teks terpotong, touch target kecil di 375/768/1024/1280/1440px.
 
 ## Uji cepat script
 

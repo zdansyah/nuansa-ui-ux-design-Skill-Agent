@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Gudang</title>
+<style>
+  body { margin: 0; font-family: Arial, sans-serif; font-size: 13px; color: #222; background: #f3f3f3; }
+  .layout { display: flex; width: 1200px; }
+  .sidebar { width: 250px; min-height: 100vh; background: #2c3e50; color: #fff; padding: 20px; }
+  .sidebar a { display: block; color: #fff; padding: 8px 0; text-decoration: none; }
+  .main { width: 950px; padding: 20px; }
+  .header { display: flex; justify-content: space-between; align-items: center; white-space: nowrap; }
+  .header .btns button { margin-left: 6px; padding: 6px 10px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+  .stat { background: #fff; padding: 12px; }
+  .stat small { font-size: 10px; color: #777; }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+  .toolbar input { width: 400px; padding: 6px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .card { background: #fff; padding: 12px; }
+  .card p { font-size: 11px; }
+  table { width: 900px; background: #fff; border-collapse: collapse; }
+  th, td { padding: 8px; border-bottom: 1px solid #ddd; text-align: left; white-space: nowrap; }
+  #menuToggle { display: none; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar" id="sidebar">
+    <button id="menuToggle" type="button">Menu</button>
+    <h3>Gudang</h3>
+    <a href="#">Dasbor</a><a href="#">Barang</a><a href="#">Pemasok</a><a href="#">Laporan</a><a href="#">Pengaturan</a>
+  </nav>
+  <div class="main">
+    <div class="header">
+      <h2>Daftar Barang Gudang Pusat Jakarta</h2>
+      <div class="btns"><button>Ekspor Excel</button><button>Impor Data</button><button>Cetak Laporan</button><button>+ Tambah Barang Baru</button></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>1.240</b><br><small>Total barang yang tercatat di semua gudang</small></div>
+      <div class="stat"><b>38</b><br><small>Barang dengan stok di bawah batas minimum</small></div>
+      <div class="stat"><b>12</b><br><small>Pemasok aktif yang mengirim bulan ini</small></div>
+      <div class="stat"><b>Rp84.500.000</b><br><small>Nilai total persediaan saat ini</small></div>
+    </div>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Cari nama atau kode barang...">
+      <select id="filter"><option value="">Semua kategori</option><option>Elektronik</option><option>Alat Tulis</option></select>
+      <button type="button">Terapkan Filter</button>
+    </div>
+    <div class="cards">
+      <div class="card"><b>Pengiriman masuk</b><p>Ada tiga pengiriman dari pemasok yang dijadwalkan tiba minggu ini dan perlu diperiksa saat diterima di gudang.</p></div>
+      <div class="card"><b>Stok menipis</b><p>Beberapa barang elektronik sudah mendekati batas minimum dan sebaiknya segera dipesan ulang ke pemasok.</p></div>
+      <div class="card"><b>Opname bulanan</b><p>Penghitungan stok fisik bulan ini dijadwalkan pada akhir pekan, siapkan daftar barang per rak.</p></div>
+    </div>
+    <table id="items">
+      <thead><tr><th>Kode</th><th>Nama barang</th><th>Kategori</th><th>Rak</th><th>Stok</th><th>Harga</th><th>Aksi</th></tr></thead>
+      <tbody>
+        <tr data-cat="Elektronik"><td>EL-0012</td><td>Kabel HDMI 2 meter berlapis emas</td><td>Elektronik</td><td>A-03</td><td>45</td><td>Rp85.000</td><td><button class="del">Hapus</button></td></tr>
+        <tr data-cat="Alat Tulis"><td>AT-0204</td><td>Pulpen gel hitam isi 12</td><td>Alat Tulis</td><td>C-11</td><td>320</td><td>Rp36.000</td><td><button class="del">Hapus</button></td></tr>
+        <tr data-cat="Elektronik"><td>EL-0391</td><td>Adaptor USB-C 65W pengisian cepat</td><td>Elektronik</td><td>A-07</td><td>8</td><td>Rp249.000</td><td><button class="del">Hapus</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<script>
+  document.getElementById('menuToggle').addEventListener('click', function () {
+    document.getElementById('sidebar').classList.toggle('open');
+  });
+  function applyFilter() {
+    var q = document.getElementById('search').value.toLowerCase();
+    var c = document.getElementById('filter').value;
+    document.querySelectorAll('#items tbody tr').forEach(function (tr) {
+      var okQ = tr.textContent.toLowerCase().indexOf(q) !== -1;
+      var okC = !c || tr.getAttribute('data-cat') === c;
+      tr.style.display = okQ && okC ? '' : 'none';
+    });
+  }
+  document.getElementById('search').addEventListener('input', applyFilter);
+  document.getElementById('filter').addEventListener('change', applyFilter);
+  document.querySelectorAll('.del').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (confirm('Hapus barang ini?')) b.closest('tr').remove();
+    });
+  });
+</script>
+</body>
+</html>

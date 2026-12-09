@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: forced-desktop-on-mobile
+expected_outcome: |
+  The admin page gets its own arrangement on phone (375), tablet (768) and small laptop (1024) instead of the desktop layout squeezed: no horizontal page scroll, the sidebar becomes a drawer/rail below 1024px, the 4-column stat and 3-column card grids drop to 2 and 1 columns, the toolbar and page-header buttons stack or collapse, the wide table scrolls inside its card or becomes row-cards, text stays ≥ 12px, and the menu toggle, search, filter and delete confirmation still work.
+context:
+  scaffold_script: place-files.sh

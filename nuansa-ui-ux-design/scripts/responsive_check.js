@@ -12,7 +12,8 @@
  *   --paths <p...>       Paths joined to the base URL (default: just the base URL).
  *   --paths-file <file>  Read paths from a file: one per line, or the "--paths …" line of the
  *                        REDESIGN-CHECKLIST.md written by find_pages.py (checks every route).
- *   --widths <list>      Comma-separated viewport widths (default: 375,768,1280,1440).
+ *   --widths <list>      Comma-separated viewport widths (default: 375,768,1024,1280,1440: phone,
+ *                        tablet portrait, tablet landscape / small laptop, laptop, desktop).
  *   --height <px>        Viewport height (default: 900).
  *   --out <dir>          Output dir for screenshots + report.json (default: ./responsive-report).
  *   --wait <ms>          Extra wait after load, for animations/data (default: 500).
@@ -31,6 +32,8 @@
  *   - overlapping interactive elements (buttons/links/inputs covering each other)
  *   - clipped text (overflow hidden without ellipsis)
  *   - touch targets smaller than 32px on widths <= 480
+ *   - forced desktop layout on widths <= 1023: sentences squeezed into narrow columns, text under
+ *     12px on phones, a sidebar still beside the content on a phone (re-arrange, don't shrink)
  *   - card text over 15 words (descriptions in cards/tiles are 1–2 lines; part of the text budget)
  *   - first screen: page title below the fold, main action not visible without scrolling (≥ 1024px);
  *     reports the three most prominent elements ("seen first") and the share of quiet space
@@ -80,7 +83,7 @@ try {
 }
 
 function parseArgs(argv) {
-  const a = { paths: [], widths: [375, 768, 1280, 1440], height: 900, out: 'responsive-report', wait: 500, cookies: [], fullPage: true, text: true, design: true, a11y: true, perf: true, slow: false, stress: false };
+  const a = { paths: [], widths: [375, 768, 1024, 1280, 1440], height: 900, out: 'responsive-report', wait: 500, cookies: [], fullPage: true, text: true, design: true, a11y: true, perf: true, slow: false, stress: false };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const next = () => argv[++i];
@@ -740,6 +743,45 @@ function inspect() {
   out.overlaps = out.overlaps.slice(0, 30);
   out.clipped = out.clipped.slice(0, 30);
   out.smallTargets = out.smallTargets.slice(0, 30);
+  // Forced desktop layout on phones and tablets (responsive.md): the desktop grid kept and
+  // squeezed instead of re-arranged. Signs: sentences in very narrow columns, type shrunk
+  // below 12px to make things fit, a desktop sidebar still taking a column on a phone.
+  out.squeezed = [];
+  if (vw <= 1023) {
+    const narrow = vw <= 480 ? 150 : 200;
+    for (const el of document.querySelectorAll('p, li, dd, blockquote')) {
+      if (!visible(el) || el.closest('table, nav, pre, code, [data-no-design-check]')) continue;
+      if (el.querySelector('p, li')) continue; // judge the innermost block
+      const words = ((el.innerText || '').match(/[\p{L}\p{N}]+/gu) || []).length;
+      const w = Math.round(el.getBoundingClientRect().width);
+      if (words >= 10 && w < narrow) out.squeezed.push({ el: describe(el), why: `${words} words squeezed into a ${w}px column — re-arrange (1 column on phones, 2 on tablets) instead of shrinking the desktop grid` });
+    }
+    if (vw <= 480) {
+      const tiny = new Set();
+      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        const p = n.parentElement;
+        if (!p || !n.textContent.trim() || tiny.has(p) || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|SUP|SUB)$/.test(p.tagName)) continue;
+        if (p.closest('[aria-hidden="true"], [data-no-design-check]') || !visible(p)) continue;
+        if ((n.textContent.match(/[\p{L}\p{N}]+/gu) || []).length < 3) continue; // counts, badges, units
+        if (parseFloat(getComputedStyle(p).fontSize) < 12) tiny.add(p);
+      }
+      if (tiny.size >= 3) out.squeezed.push({ el: describe([...tiny][0]), why: `${tiny.size} text runs below 12px on a phone — shrinking type to make the desktop layout fit; keep body ≥ 14px (inputs 16px) and re-arrange instead` });
+      // A sidebar still sitting beside the content on a phone (should be a drawer or bottom nav).
+      for (const el of document.querySelectorAll('aside, nav, [class*="sidebar"], [class*="side-nav"]')) {
+        if (!visible(el) || /fixed|absolute/.test(getComputedStyle(el).position)) continue;
+        const r = el.getBoundingClientRect();
+        if (r.left > 1 || r.width < vw * 0.2 || r.width > vw * 0.65 || r.height < window.innerHeight * 0.6) continue;
+        const y = Math.max(r.top, 0) + 80, x = r.right + (vw - r.right) / 2;
+        const beside = document.elementFromPoint(x, y);
+        if (beside && !el.contains(beside) && beside !== document.body && beside !== document.documentElement) {
+          out.squeezed.push({ el: describe(el), why: `sidebar takes ${Math.round(r.width)}px of a ${vw}px phone screen beside the content — turn it into an off-canvas drawer or bottom navigation below 1024px` });
+          break;
+        }
+      }
+    }
+  }
+  out.squeezed = out.squeezed.slice(0, 12);
   // Text budget — clean UIs move information into structure (numbers, chips, icons), not sentences.
   const exempt = (el) => el.closest('article, [data-long-text], .prose, pre, code, table, [aria-hidden="true"], noscript');
   const wordsOf = (str) => ((str || '').match(/[\p{L}\p{N}][\p{L}\p{N}'’.,%-]*/gu) || []).length;
@@ -979,7 +1021,7 @@ function inspect() {
       const t = result.text || { longParagraphs: [], longButtons: [], longHeadings: [] };
       const overBudget = t.viewportBudget && t.firstViewportWords > t.viewportBudget;
       const textIssues = args.text ? (overBudget ? 1 : 0) + t.longParagraphs.length + t.longButtons.length + t.longHeadings.length + (t.longCardText || []).length : 0;
-      const polishCount = (result.cramped || []).length + (result.unevenRows || []).length + (result.scrollers || []).reduce((n, o) => n + o.problems.length, 0)
+      const polishCount = (result.cramped || []).length + (result.squeezed || []).length + (result.unevenRows || []).length + (result.scrollers || []).reduce((n, o) => n + o.problems.length, 0)
         + (args.design && result.design ? result.design.issues.length : 0);
       const count = (result.overflowPx > 0 ? 1 : 0) + result.overlaps.length + result.clipped.length + result.smallTargets.length + (result.misaligned || []).length + polishCount + textIssues + (result.numbers ? result.numbers.malformed.length : 0) + perfIssues.length + a11yIssues.length + stressCount + dialogs.length + errors.length;
       entry.issueCount = count;
@@ -1006,6 +1048,7 @@ function inspect() {
       result.overlaps.slice(0, 8).forEach((o) => console.log(`    overlap: ${o.a}  ⟷  ${o.b}  (${o.area}px²)`));
       result.clipped.slice(0, 8).forEach((o) => console.log(`    clipped text (${o.axis}): ${o.el}`));
       result.smallTargets.slice(0, 8).forEach((o) => console.log(`    small touch target ${o.w}×${o.h}: ${o.el}`));
+      (result.squeezed || []).slice(0, 8).forEach((o) => console.log(`    forced desktop layout: ${o.el} — ${o.why}`));
       (result.cramped || []).slice(0, 8).forEach((o) => console.log(`    cramped control: ${o.el} — ${o.wrapped ? 'label wraps to 2 lines' : `label is ${o.inset}px from the edge (needs ≥ ${o.need}px)`}; shorten it, give the button room, or switch to an icon button with aria-label`));
       (result.unevenRows || []).slice(0, 6).forEach((o) => console.log(`    uneven buttons in a row: ${o.a} is ${o.ha}px tall, ${o.b} is ${o.hb}px — use one control height`));
       (result.scrollers || []).slice(0, 6).forEach((o) => o.problems.forEach((m) => console.log(`    scroller ${o.el}: ${m}`)));

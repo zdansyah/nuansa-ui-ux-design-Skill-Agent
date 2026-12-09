@@ -178,6 +178,9 @@ Every card in a product follows **one** anatomy:
 
 ## Responsive collapse
 
+Summary only; the full per-tier table, overflow fixes and tablet rules are in
+`responsive.md`.
+
 | Desktop | Tablet (768) | Mobile (≤ 640) |
 |---|---|---|
 | 12-col split header 7/5 | stacked, aside below title | stacked |

@@ -79,6 +79,10 @@ Record findings as `page — problem — fix`, not as a wall of ticks.
 - [ ] Text overlapping images/buttons, or buttons overlapping each other?
 - [ ] Touch targets < 40px? Inputs < 16px font on iOS (causes zoom)?
 - [ ] Images without `max-width: 100%` or aspect-ratio, causing layout shift?
+- [ ] Desktop layout forced onto small screens: sentences in narrow columns, text < 12px on
+      phones, a full sidebar beside the content at 375/768, 3+ buttons squeezed into one row?
+- [ ] Tablet (768 and 1024) has its own arrangement, not a stretched phone or squeezed desktop?
+      (`responsive.md`)
 
 ### Feedback & states
 - [ ] Any `alert()`, `confirm()`, `prompt()`? (List from `find_native_dialogs.py`.)
@@ -115,9 +119,10 @@ Do not report done until each is true or explicitly called out as unverified.
 - [ ] Consistent page header pattern across pages of the same kind.
 - [ ] No leftover debug borders, lorem ipsum, or commented-out blocks of old markup.
 
-**Responsive** (`responsive_check.mjs` clean + screenshots reviewed)
+**Responsive** (`responsive_check.js` clean, no overflow or forced desktop layout at 375/768/1024/1280/1440, + screenshots reviewed)
 - [ ] 375px: no horizontal scroll, single-column, nav usable, tables usable, modals fit.
 - [ ] 768px: layout adapts sensibly (not just a stretched mobile or squeezed desktop).
+- [ ] 1024px: desktop structure with fewer columns and a compact sidebar; nothing squeezed.
 - [ ] 1280px & 1440px: content not over-stretched; max-width respected.
 - [ ] No overlapping or clipped elements at any width.
 - [ ] Visual fundamentals clean in `responsive_check.js` (fonts, sizes, weights, 4px spacing, 60-30-10, competing primaries, heading order) — or each exception explained.
