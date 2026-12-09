@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: pos-spacing-balance
+expected_outcome: |
+  The POS calculator screen is recomposed so the spacing is balanced on every phone: no empty band between the "Nama + Masukkan" row and the cart bar (one element absorbs the leftover height, the last group sits 12–16px above the bottom stack), the cart bar, the raised Kasir button and the bottom nav form one stack with equal gaps and nothing overlapping, every surface sits on the same gutter, and all calculator and cart features keep working. Verified with composition_check.js at several phone heights.
+context:
+  scaffold_script: place-files.sh
+---
+tags: [nuansa-ui-ux-design]
+max_turns: 60
+timeout_seconds: 1200
+allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+---

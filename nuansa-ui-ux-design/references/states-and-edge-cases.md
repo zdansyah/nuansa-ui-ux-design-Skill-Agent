@@ -143,6 +143,8 @@ Design and test with:
 - Disable submit while offline, or queue and say so.
 - Images: lazy-load with aspect-ratio placeholders; low-quality previews for big heroes.
 - Test with `responsive_check.js --slow`.
+- Installable apps: offline page, offline banner, cached data marked as old and the update
+  prompt are in `pwa.md` (templates in `assets/pwa/`, checked by `pwa_check.js`).
 
 ## Verify with the stress test
 

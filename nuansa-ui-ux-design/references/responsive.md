@@ -27,13 +27,15 @@ overflow and forced-desktop layouts).
 
 ## Device tiers
 
-| Tier | Widths | Check at | Typical layout |
-|---|---|---|---|
-| Phone | 320–479 | 360, 375 | 1 column, bottom/drawer nav, full-width actions |
-| Large phone / small tablet | 480–767 | — | 1 column, 2-col only for small tiles (stats, thumbnails) |
-| Tablet portrait | 768–1023 | 768 | 2 columns, drawer or icon-rail nav, no permanent full sidebar |
-| Tablet landscape / small laptop | 1024–1279 | 1024 | Desktop structure, fewer columns (8/4 not 3+6+3), compact sidebar |
-| Desktop | ≥ 1280 | 1280, 1440 | Full grid, container capped at 1200–1440px |
+The tiers follow the size classes in `tablet-layout.md` (compact < 640, medium 640–1023,
+expanded ≥ 1024) and the skill's breakpoints (`sm 640`, `md 768`, `lg 1024`, `xl 1280`).
+
+| Tier | Size class | Widths | Check at | Typical layout |
+|---|---|---|---|---|
+| Phone | compact | < 640 | 360, 375 | 1 column, bottom/drawer nav, full-width actions; 2-col only for small tiles |
+| Tablet portrait | medium | 640–1023 | 768 | 2 columns, nav rail (72–80px) or drawer, no permanent full sidebar |
+| Tablet landscape / small laptop | expanded | 1024–1279 | 1024 | Desktop structure, fewer columns (8/4 not 3+6+3), rail or compact sidebar |
+| Desktop | expanded | ≥ 1280 | 1280, 1440 | Full grid, container capped at 1200–1440px |
 
 Mobile-first: write the phone layout as the default CSS, then add `min-width` media
 queries that **add** columns. Desktop-first CSS (`max-width` overrides) is how layouts end
@@ -76,7 +78,7 @@ is still cut off. Find the element and fix it (`responsive_check.js` names it).
 | Element | Phone | Tablet portrait (768) | Tablet landscape (1024) | Desktop |
 |---|---|---|---|---|
 | Main nav (site) | hamburger → full-screen or drawer menu | hamburger or 4–5 inline links | inline links | inline links + CTA |
-| Admin sidebar | off-canvas drawer (or bottom nav for ≤ 5 items) | drawer or 64–72px icon rail | 220–240px sidebar, or icon rail | 240–280px sidebar |
+| Admin sidebar | off-canvas drawer (or bottom nav for ≤ 5 items) | drawer or 72–80px nav rail | rail, or 220–240px sidebar | 240–280px sidebar |
 | Page header | title, then actions full-width below (or one primary + "⋯") | title left, 1–2 actions right | split header | split header |
 | Card / feature grid | 1 column (2 for tiny tiles) | 2 columns | 3 columns | 3–4 columns |
 | KPI / stat tiles | 2 × 2 compact, or a horizontal scroller | 2 or 4 across | 4 across | 4 across |
@@ -86,7 +88,7 @@ is still cut off. Find the element and fix it (`responsive_check.js` names it).
 | Button pair | stacked full-width, primary on top (or bottom in thumb zone) | inline, right-aligned | inline | inline |
 | Filters / toolbar | search full-width + "Filter" button opening a sheet | search + 2 filters + "More" | inline | inline |
 | Data table | row-cards, or scroll inside its card | scroll inside its card, optional columns hidden | full table | full table |
-| Modal | bottom sheet or full-screen, scrolls inside | centered, max 90vw | centered | centered |
+| Modal | bottom sheet or full-screen, scrolls inside | centered dialog 480–640px (sheets capped at 640px) | centered dialog or side sheet | centered dialog or side sheet |
 | Tabs / chips | horizontal scroller with edge fade (`ui-scroll.js`) | scroller or full row | full row | full row |
 | Headline | `clamp()`: big but fits in ≤ 3 lines | | | |
 
@@ -129,7 +131,7 @@ desktop layout`; check the rest on the screenshots.
 |---|---|
 | Sentences in columns narrower than ~200px (150px on phones) | fewer columns at that width: 1 on phones, 2 on tablets |
 | Text below 12px on a phone ("so it fits") | body ≥ 14px, inputs 16px; re-arrange instead of shrinking |
-| Desktop sidebar beside the content on a phone or 768 tablet | drawer / icon rail / bottom nav below 1024px |
+| Desktop sidebar beside the content on a phone or 768 tablet | drawer / nav rail / bottom nav below 1024px |
 | 3–4 buttons squeezed into one row, labels truncated to "Simp…" | primary + "⋯" menu, or stacked full-width |
 | Page header title wrapped into 3 lines beside 3 buttons | stack: title row, then actions row |
 | Cards with equal fixed height cutting text, or huge empty gaps | `height: auto`; equal height only within a row (`align-items: stretch`) |
@@ -169,12 +171,14 @@ different column widths; use media queries for page-level structure (nav, sideba
 
 ## Tablet: the forgotten size
 
-Most "responsive" work is tested on a phone and a laptop. 768–1023px then gets either the
+Most "responsive" work is tested on a phone and a laptop. 640–1023px then gets either the
 phone layout stretched (one giant column of cards with huge images) or the desktop layout
-squeezed (sidebar + three columns). Give tablets their own decisions:
+squeezed (sidebar + three columns). `tablet-layout.md` covers the stretched-phone side in
+depth (rail, list–detail, width limits, sheets, orientation; checked by `device_check.js`);
+this file covers the squeezed-desktop side. Both apply:
 
-- **Navigation:** icon rail (64–72px, labels in tooltips/`aria-label`) or drawer. A full
-  sidebar at 768 leaves ~500px for content.
+- **Navigation:** nav rail (72–80px, `tablet-layout.md`) or drawer. A full sidebar at 768
+  leaves ~500px for content.
 - **Grids:** 2 columns for cards and forms; KPI tiles 2 or 4 across.
 - **Content width:** cap single-column reading content at ~680px and center it, so lines
   don't stretch to 100+ characters.
@@ -186,6 +190,8 @@ squeezed (sidebar + three columns). Give tablets their own decisions:
 
 - [ ] Base CSS has the anti-luber baseline; no `body { overflow-x: hidden }` used as a fix.
 - [ ] Layout CSS is mobile-first (`min-width` queries add columns).
+- [ ] Tablet rules from `tablet-layout.md` hold too (no stretched phone column, rail not
+      bottom nav + sidebar, width limits); `device_check.js` for app-like UIs.
 - [ ] `responsive_check.js` (default widths 375, 768, 1024, 1280, 1440) reports no
       `horizontal overflow` and no `forced desktop layout` on any page.
 - [ ] `--stress` holds: long names, big numbers and long words wrap or truncate cleanly.

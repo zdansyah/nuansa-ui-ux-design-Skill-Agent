@@ -1,6 +1,6 @@
 ---
 name: nuansa-ui-ux-design
-description: Design, redesign and tidy the UI/UX of any website or web app (company profile, landing, e-commerce, blog, booking, education, dashboard, admin panel, forms, mobile web) into a clean, tidy, low-text, modern, responsive design that is easy to re-theme, without breaking features. Use when the user wants to build or redesign a site, page or UI; "rapikan", "perbaiki tampilan", modernize, declutter, make it premium or "tidak jadul"; redesign a whole app so every page is covered (auth, dashboard sub-pages, modals, settings, errors); fix layout, spacing, alignment or responsive issues; standardize buttons, forms, tables, cards, modals; replace alert/confirm/prompt; follow reference screenshots, images or a URL (busy references become clean); or make colors, theme or dark mode settable. Applies to a single page or component too, and to requests in Indonesian.
+description: Design, redesign and tidy the UI/UX of any website or web app (company profile, landing, e-commerce, blog, booking, education, dashboard, admin panel, forms, mobile web, tablet, installable PWA) into a clean, tidy, low-text, modern, responsive design that is easy to re-theme, without breaking features. Use when the user wants to build or redesign a site, page or UI; "rapikan", "perbaiki tampilan", modernize, declutter, make it premium or "tidak jadul"; redesign a whole app so every page is covered (auth, dashboard sub-pages, modals, settings, errors); fix layout, spacing, alignment or responsive issues; standardize buttons, forms, tables, cards, modals; replace alert/confirm/prompt; follow reference screenshots, images or a URL (busy references become clean); make colors, theme or dark mode settable; or make it work on phones and tablets or installable (PWA, offline). Applies to a single page or component too, and to requests in Indonesian.
 ---
 
 # Nuansa UI/UX Design
@@ -40,6 +40,11 @@ clean structure with little text is not.
   shared components with variants; pages only compose them. The five visual fundamentals
   (4/8 spacing and grid, whitespace, hierarchy, color 60-30-10, 1–2 fonts) are
   non-negotiable (`references/visual-fundamentals.md`).
+- **Distance tells relationships.** Related things close, separate groups clearly apart,
+  no random holes, nothing touching: a gap ≥ 2.5× its neighbors without a section start is
+  a bug even when the value is on the scale. On app screens one element absorbs the
+  leftover height and the bottom stack (bars, FAB, nav) keeps one 12px rhythm
+  (`references/composition.md`).
 - **Small parts decide "rapi".** Breathing room in every control, one line per label,
   button pairs of equal height, one icon set at three sizes, scrolling rows that rest on
   the gutter and keep the selection in view (`references/components.md`).
@@ -53,6 +58,10 @@ clean structure with little text is not.
   small laptop (1024) their own arrangement: change columns, navigation and where actions
   sit, never just shrink the desktop. Nothing overflows, overlaps or needs pinch-zoom
   (`references/responsive.md`).
+- **Tablet is a layout too.** Choose the layout from the space (compact / medium /
+  expanded): rail instead of bottom nav, list–detail, width limits; never a stretched phone
+  column, never hover-only actions (`references/tablet-layout.md`). An installable app
+  designs its offline, install and update states like any other (`references/pwa.md`).
 - **Themeable by design.** Tokens make accent, dark mode, corners and density switchable
   from one place (`references/theming.md`).
 - **No native browser/OS UI.** No `alert/confirm/prompt`, validation bubbles, "Leave
@@ -147,14 +156,17 @@ form field or break a submit handler.
 
 1. **Layouts first** (`references/visual-fundamentals.md`, `references/layout-system.md`,
    `references/responsive.md`: mobile-first CSS, the anti-overflow baseline, what changes
-   per device tier), then by area: `landing-page.md`, `admin-panel.md`, `data-dashboards.md` (charts via the
-   project's library or `assets/charts.js`), `mobile-app.md`.
+   per device tier), then by area: `landing-page.md`, `admin-panel.md`, `data-dashboards.md`
+   (charts via the project's library or `assets/charts.js`), `mobile-app.md`,
+   `tablet-layout.md` (any app used on tablets; `assets/ui-adaptive.css`), `pwa.md`
+   (installable apps; `assets/pwa/`).
 2. **Pages straight down the checklist**, 3–5 per batch: shared layouts (public, auth,
    dashboard) first, then Auth → Dashboard (every sub-page) → Settings → Public → Errors.
    Per page: page header (title, primary action); content grouped in sections/cards on the
    grid; the text diet (card text ≤ 15 words, intro ≤ 1 line, no welcome paragraphs);
    8pt spacing (cards 16px phones / 24px desktop, 24px between blocks, 12px between
-   controls); tokens/components instead of one-off styles. Keep every `id`, `name`,
+   controls) composed by relationship, no dead gaps or touching surfaces (`composition.md`);
+   tokens/components instead of one-off styles. Keep every `id`, `name`,
    `data-*`, form `action/method`, handler, route and CSRF token (grep before renaming a
    class). Check the page's states (loading, empty, error, empty form submit, each modal,
    notifications), then tick it and its sub-items; run `responsive_check.js` and
@@ -167,7 +179,7 @@ form field or break a submit handler.
 1. **One command for every check:**
    `node <skill>/scripts/check_all.js --root <root> [--url <base>] [--storage .auth/state.json] --since <baseline>`.
    It runs the coverage gate (`find_pages.py --verify`), the native-dialog scan,
-   `responsive_check.js` and `state_check.js` on every static route (logged out for
+   `responsive_check.js`, `state_check.js` and `composition_check.js` on every static route (logged out for
    auth/public/error, logged in for dashboard/settings), the cross-page button comparison
    and a style summary, then prints PASS/FAIL. `state_check.js` submits forms empty (never
    for real), opens every modal at 375px, fakes empty/failed/slow data for pages that load
@@ -176,7 +188,10 @@ form field or break a submit handler.
    --url <login-page>` with a test account from the user (keep `.auth/` out of git).
    Dynamic routes: re-run with `--paths` and real ids. Use `--full` before the final report
    (4 widths, performance, and the axe audit if `axe-core` is installed: `npm i -D axe-core`)
-   and `--stress` for long content.
+   and `--stress` for long content. Mobile web apps and anything used on tablets: add
+   `--devices` (emulated phones and tablets, portrait and landscape: touch targets, tablet
+   stretch, one navigation, keyboard, rotation). Installable apps: add `--pwa` (manifest,
+   icons, service worker, offline, install/update UI); `--pwa-light` for manifest + icons only.
 2. **Fix until it passes**, then look at the screenshots yourself: scripts catch broken
    rules, not taste. Do the manual 10-minute accessibility pass.
 3. **Feature regression**: walk the feature inventory (every form submits the same
@@ -236,20 +251,25 @@ Organized in six parts. **Default values for every element: `references/standard
 **01 Design philosophy** — principles above · `site-types.md` (read first) ·
 `design-direction.md` · `discovery-questions.md` · `reference-images.md`
 
-**02 Visual foundation** — `standards.md` · `visual-fundamentals.md` · `design-tokens.md` ·
+**02 Visual foundation** — `standards.md` · `visual-fundamentals.md` · `composition.md`
+(balanced gaps, leftover space, bottom stack, exact edges) · `design-tokens.md` ·
 `layout-system.md` · `style-presets.md` · `theming.md` · `frameworks-and-libraries.md`
 
 **03 Component system** — `components.md` (button, form, modal, table, card, nav, icons,
 action pair, scroller edges) · `native-ui.md` · `admin-panel.md` · `data-dashboards.md` ·
-`landing-page.md` · `mobile-app.md`
+`landing-page.md` · `mobile-app.md` · `tablet-layout.md` (size classes, rail, list–detail,
+width limits) · `pwa.md` (manifest, icons, service worker, offline, install, updates)
 
 **04 UX logic & behavior** — `ux-flows.md` · `content-clarity.md` ·
 `states-and-edge-cases.md` · `heuristics.md`
 
 **05 Responsive & accessibility** — `responsive.md` (device tiers, anti-overflow
-baseline, forced-layout fixes, tablet) · `accessibility.md` · `performance.md` ·
-`responsive_check.js` (5 widths, overflow, forced desktop layout, layout, design, first screen, quiet space, icons, buttons,
-numbers, axe, performance, `--stress`)
+baseline, forced-layout fixes) · `accessibility.md` · `performance.md` ·
+`responsive_check.js` (5 widths, overflow, forced desktop layout, design, first screen, quiet
+space, icons, buttons, numbers, axe, performance, `--stress`) · `device_check.js` (emulated
+phones and tablets, portrait and landscape, keyboard, rotation, `--standalone`) ·
+`pwa_check.js` (installable app) · `composition_check.js` (dead gaps, touching surfaces,
+bottom stack, near-miss edges at 3 phone heights, tablet, desktop; annotated screenshots)
 
 **06 Audit & quality gate** — `audit-checklist.md` · `check_all.js` (every check, one
 PASS/FAIL) · `find_pages.py` (page inventory → `REDESIGN-CHECKLIST.md`, `--verify`) ·
@@ -266,4 +286,7 @@ References live in `references/`, scripts in `scripts/` (run with `--help`).
 `examples/admin-produk.html`, `admin-statistik.html`, `styleguide.html` (quality bar) ·
 `ui-feedback.js/.css` (toast, confirm, prompt, inline validation, unsaved guard,
 tooltips) · `ui-controls.css` (native controls restyled) · `ui-scroll.js` (scroller edges) ·
-`theme.js/.css` (runtime theming) · `charts.js` (token-driven charts)
+`theme.js/.css` (runtime theming) · `charts.js` (token-driven charts) · `ui-screen.css` (app screen:
+one element absorbs leftover height, controls docked, bottom stack) · `ui-adaptive.css`
+(nav rail, list–detail, supporting pane, feed grid, width limits, adaptive forms and sheets) ·
+`pwa/` (manifest, `sw.js`, `offline.html`, `pwa.js/.css`: install, update, offline UI)

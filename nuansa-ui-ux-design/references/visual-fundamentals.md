@@ -51,6 +51,9 @@ usually *crowded*, not ugly.
 
 - Inside a group < between groups < between sections, each step ~2–3× larger
   (e.g. 8 → 16–24 → 64–96).
+- Balance matters as much as the values: no gap ≥ 2.5× its neighbors without a section
+  start, no rounded surfaces touching, leftover height on app screens given to one element,
+  bottom bars in one rhythm (`composition.md`, checked by `composition_check.js`).
 - Card padding 16–20px on mobile, 20–24px on desktop. Section padding 48–64px mobile,
   64–128px desktop.
 - Don't fill space for the sake of it: no decorative dividers, background stripes or

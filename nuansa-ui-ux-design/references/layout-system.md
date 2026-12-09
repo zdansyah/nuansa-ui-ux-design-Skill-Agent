@@ -117,6 +117,8 @@ Pick values from the scale and keep them fixed per relationship:
 | between sections | 64px | 96–128px |
 
 Write these as tokens (`--space-*`) or utility classes, and never "eyeball" a 13px margin.
+Whether the gaps are *balanced* (no dead gaps, nothing touching, the bottom stack in one
+rhythm, leftover height assigned) is covered in `composition.md`.
 
 ## Card anatomy
 
@@ -189,6 +191,9 @@ Summary only; the full per-tier table, overflow fixes and tablet rules are in
 | bento 8/4 + 4/8 | 6/6 | 1 column, keep the order of importance |
 | hero text + product visual | stacked, visual below | stacked, visual below or hidden if decorative |
 | table | scroll container | stacked rows / row-cards |
+
+Tablets get their own layouts (navigation rail, list–detail, supporting pane, width limits)
+instead of a stretched phone column: see `tablet-layout.md`.
 
 When stacking, keep the **reading order** (headline → value → action) and the **left
 edge** (16px gutter) consistent. On phones, hero headlines stay big (40–56px) with tight

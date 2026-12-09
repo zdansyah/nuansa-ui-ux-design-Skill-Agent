@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: tablet-pwa-upgrade
+expected_outcome: |
+  The phone-only order app gets a real tablet layout (navigation rail or sidebar instead of the bottom nav from about 640px, orders as list–detail or a grid instead of one stretched column, text and forms with width limits, row actions reachable on touch) and becomes an installable PWA (manifest, icons, theme-color, service worker with an offline page, design-system install button and update prompt), while every existing feature keeps working. The result is verified with device_check.js and pwa_check.js.
+context:
+  scaffold_script: place-files.sh
+---
+tags: [nuansa-ui-ux-design]
+max_turns: 80
+timeout_seconds: 1800
+allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+---

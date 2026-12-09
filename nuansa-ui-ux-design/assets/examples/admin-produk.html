@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="../starter/nuansa.css">
 <link rel="stylesheet" href="../ui-controls.css">
+<link rel="stylesheet" href="../ui-adaptive.css">
 <link rel="stylesheet" href="../ui-feedback.css">
 <link rel="stylesheet" href="skins.css">
 <link rel="stylesheet" href="../theme.css">
@@ -176,11 +177,12 @@
           </div>
         </section>
 
-        <form class="card stack" id="form-diskon" action="#diskon" method="get" aria-labelledby="t-diskon">
+        <form class="card stack card-host" id="form-diskon" action="#diskon" method="get" aria-labelledby="t-diskon">
           <div>
             <h2 class="card__title" id="t-diskon">Diskon</h2>
             <p class="card__sub">Berlaku untuk semua produk.</p>
           </div>
+          <div class="form-fluid">
           <div class="field">
             <label class="field__label" for="kode">Kode</label>
             <input class="input" id="kode" name="kode" placeholder="HEMAT10" required autocomplete="off" data-error-required="Isi kode diskon.">
@@ -192,7 +194,8 @@
               <span class="input-affix__end">%</span>
             </div>
           </div>
-          <button class="btn btn--primary btn--block" type="submit" data-confirm="Simpan diskon ini?" data-confirm-variant="primary" data-confirm-ok="Simpan">Simpan</button>
+          </div>
+          <button class="btn btn--primary btn--block btn-fluid" type="submit" data-confirm="Simpan diskon ini?" data-confirm-variant="primary" data-confirm-ok="Simpan">Simpan</button>
         </form>
       </div>
     </main>
