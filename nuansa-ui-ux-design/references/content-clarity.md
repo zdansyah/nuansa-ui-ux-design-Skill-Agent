@@ -14,6 +14,8 @@ Verify with `scripts/responsive_check.js`, which reports a text budget per page.
 - Card anatomy: the 1-1-1 rule
 - One screen, one job
 - Microcopy lengths
+- Error & validation messages
+- Confirm dialogs
 - Progressive disclosure
 - Rewrite examples (Bahasa Indonesia)
 - Color as information
@@ -50,6 +52,8 @@ Verify with `scripts/responsive_check.js`, which reports a text budget per page.
 | Button | ≤ 3 words / ≤ 20 characters | "Klik di sini untuk melanjutkan" |
 | Form label | ≤ 3 words; hint ≤ 1 line | instructions above each field |
 | Toast | ≤ 8 words | two sentences |
+| Error / validation message | ≤ 10 words, 1 line, says how to fix | "Terjadi kesalahan" / "Input tidak valid" |
+| Confirm dialog | title ≤ 5 words + consequence ≤ 8 words + 2 buttons | a paragraph + [Ya] [Tidak] |
 | Empty state | title ≤ 5 words + hint ≤ 12 words + 1 action | a paragraph |
 
 Long-form content (articles, docs, terms, product descriptions on a detail page) is
@@ -108,9 +112,54 @@ Settings lists: icon + label only (meta line optional), chevron right, hairline 
 - Greetings: "Halo, Sandra". Skip "Selamat datang kembali di aplikasi kami!".
 - Helper text: only when a field is genuinely ambiguous, one line.
 - Confirmations: the specific consequence in ≤ 12 words. "Hapus 3 pesanan? Tidak bisa
-  dibatalkan."
+  dibatalkan." (see "Confirm dialogs").
 - Remove words that add nothing: "silakan", "untuk", "dapat", "Anda dapat…",
-  "berikut adalah…", "di bawah ini", "klik di sini".
+  "berikut adalah…", "di bawah ini", "klik di sini". `responsive_check.js` flags the
+  common ones as "filler".
+
+## Error & validation messages
+
+Formula: **what's wrong + how to fix it**, one line, ≤ 10 words. No blame, no "Maaf",
+no error codes in the main text.
+
+| Avoid | Write |
+|---|---|
+| Input tidak valid | Nomor HP minimal 10 digit |
+| Format email salah | Contoh: nama@email.com |
+| Field ini wajib diisi! | Wajib diisi (only when the label already names the field) |
+| Password tidak memenuhi syarat | Minimal 8 karakter, ada angka |
+| Terjadi kesalahan. Silakan coba lagi nanti. | Gagal menyimpan. [Coba lagi] |
+| Error 500: Internal Server Error | Server sedang gangguan. [Coba lagi] (code in a "Detail" toggle if needed) |
+| Maaf, data tidak ditemukan | Pesanan #1024 tidak ada · [Kembali ke pesanan] |
+
+- Put field errors **under the field**, not in a banner at the top. A summary at the top
+  is only for long forms: "Periksa 3 isian yang ditandai."
+- Show requirements **before** the error: a hint under the password field ("Min. 8
+  karakter") beats a red message after submit.
+- Keep what the user typed. Never clear a form because one field is wrong.
+- Page-level errors: short message + one action ([Coba lagi], [Kembali]). The rest of the
+  page keeps working.
+
+## Confirm dialogs
+
+Ask only before destructive or irreversible actions; for reversible ones, act and show a
+toast with **Urungkan** (Undo) instead (see `ux-flows.md`).
+
+```
+┌─────────────────────────────────┐
+│ Hapus 3 pesanan?                │  ← title: verb + object, ≤ 5 words
+│ Tidak bisa dibatalkan.          │  ← consequence, ≤ 8 words (skip if obvious)
+│              [Batal] [Hapus]    │  ← confirm button repeats the verb
+└─────────────────────────────────┘
+```
+
+- The confirm button **repeats the action's verb**: [Hapus], [Keluar], [Kirim],
+  [Batalkan pesanan]. Never [Ya] / [OK] / [Lanjutkan]: the user must be able to choose
+  without reading the question.
+- The cancel button is [Batal] (or [Tetap di sini] when leaving a page).
+- No "Apakah Anda yakin ingin…?". The title is the question.
+- `assets/ui-feedback.js`: `data-confirm` uses the trigger's own label for the confirm
+  button (a [Hapus] button gets a [Hapus] confirm); override with `data-confirm-ok`.
 
 ## Progressive disclosure
 
@@ -157,6 +206,9 @@ dark gradient overlay.
 - [ ] `responsive_check.js` text budget passes (flags > 80 words in the first phone screen; aim ≤ 60)
 - [ ] No paragraph over ~30 words outside articles/detail descriptions
 - [ ] Every button ≤ 3 words; every heading ≤ 8 words
+- [ ] No filler ("silakan", "klik di sini", "Anda dapat…") — `responsive_check.js` reports it
+- [ ] Every error message says how to fix it, in one line, under its field
+- [ ] Confirm buttons repeat the verb ([Hapus], not [Ya] / [OK])
 - [ ] Every card passes the 1-1-1 rule
 - [ ] Each screen/page has one primary action
 - [ ] Repeated wording removed (breadcrumb vs title vs card title)

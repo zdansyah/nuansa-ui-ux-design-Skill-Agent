@@ -51,7 +51,7 @@ Sizes: default (40px) and `sm` (32px). Optional icon left; icon-only needs `aria
 <button class="btn btn--primary" type="button">Simpan</button>
 <button class="btn btn--secondary">Batal</button>
 <button class="btn btn--ghost btn--sm">Lihat detail</button>
-<button class="btn btn--danger" data-confirm="Hapus data ini?">Hapus</button>
+<button class="btn btn--danger" data-confirm="Hapus produk ini? Tidak bisa dibatalkan.">Hapus</button>
 <button class="btn btn--icon btn--ghost" aria-label="Edit"><svg …/></button>
 ```
 
@@ -162,7 +162,7 @@ fieldset with a short heading. Two columns on ≥ 768px only for short related f
 <div class="field has-error">
   <label class="field__label" for="phone">No. HP</label>
   <input class="input" id="phone" name="phone" aria-invalid="true" aria-describedby="phone-err">
-  <p class="field__error" id="phone-err">Nomor HP tidak valid.</p>
+  <p class="field__error" id="phone-err">Nomor HP minimal 10 digit.</p>
 </div>
 ```
 
@@ -252,7 +252,7 @@ The consistent top of every page (especially admin):
         <td data-label="Nama">Budi Santoso</td>
         <td data-label="Email">budi@contoh.id</td>
         <td data-label="Status"><span class="badge badge--success">Aktif</span></td>
-        <td data-label="Saldo" class="num">Rp 1.250.000</td>
+        <td data-label="Saldo" class="num">Rp1.250.000</td>
         <td class="actions">…</td>
       </tr>
     </tbody>

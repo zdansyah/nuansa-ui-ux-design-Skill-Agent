@@ -160,15 +160,15 @@ Use `Intl.NumberFormat`, never hand-built strings.
 
 ```js
 const n   = new Intl.NumberFormat('id-ID');                                        // 12.485
-const rp  = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }); // Rp 12.485
+const rp  = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }); // Rp 12.485 → strip the space: Rp12.485
 const cmp = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });               // 12,5 rb · 68,8 jt
 const pct = new Intl.NumberFormat('id-ID', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }); // +2,4%
 ```
 - Indonesian: dot for thousands, comma for decimals (12.485 · 2,4%). English: the reverse.
   One locale per page; match `<html lang>`.
-- Currency: `Intl` outputs `Rp 68.837` (with a non-breaking space). Pick one style for the
-  whole product: if compact values are `Rp68,8 jt`, strip the space from full values too
-  (`.replace(/\s/g, '')` → `Rp68.837`). Compact: `Rp68,8 jt`, `Rp1,2 M` (miliar).
+- Currency: the standard is **no space** after `Rp` (PUEBI): `Rp68.837`, `Rp68,8 jt`,
+  `Rp1,2 M` (miliar). `Intl` outputs `Rp 68.837` with a non-breaking space, so strip it
+  (`.replace(/\s/g, '')`) and use the same style in every card, table and tooltip.
 - Numeric table headers align like their values (right).
 - Same metric, same format everywhere (card, tooltip, table).
 - `responsive_check.js` flags malformed numbers (e.g. "45,6370", "637,73.83") and

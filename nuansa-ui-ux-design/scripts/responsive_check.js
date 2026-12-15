@@ -52,7 +52,8 @@
  *     touching the screen edge, no scroll-snap and no edge fade, focus rings clipped by the scroll box
  *   - near-miss alignment on widths >= 1024 (edges 2–6px off a shared alignment line)
  *   - text budget: words in the first viewport (> 80 on phones = too wordy; aim ≤ 60), paragraphs over
- *     30 words, buttons over 3 words, headings over 10 words. Long-form content inside
+ *     30 words, buttons over 3 words, headings over 8 words, filler phrases ("silakan", "klik di
+ *     sini", "Anda dapat", "berikut adalah", "di bawah ini", "click here"…). Long-form content inside
  *     <article>, [data-long-text], .prose, tables or code is exempt. Disable with --no-text.
  *   - accessibility (WCAG 2.2 A/AA via axe-core, at the smallest and largest width): contrast, missing labels/alt,
  *     heading order, ARIA misuse, focusable hidden elements… Needs `npm i -D axe-core`
@@ -785,7 +786,7 @@ function inspect() {
   // Text budget — clean UIs move information into structure (numbers, chips, icons), not sentences.
   const exempt = (el) => el.closest('article, [data-long-text], .prose, pre, code, table, [aria-hidden="true"], noscript');
   const wordsOf = (str) => ((str || '').match(/[\p{L}\p{N}][\p{L}\p{N}'’.,%-]*/gu) || []).length;
-  const text = { firstViewportWords: 0, longParagraphs: [], longButtons: [], longHeadings: [] };
+  const text = { firstViewportWords: 0, longParagraphs: [], longButtons: [], longHeadings: [], filler: [] };
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -840,7 +841,19 @@ function inspect() {
   for (const el of document.querySelectorAll('h1, h2, h3')) {
     if (!visible(el) || exempt(el)) continue;
     const w = wordsOf(el.innerText);
-    if (w > 10) text.longHeadings.push({ el: describe(el), words: w });
+    if (w > 8) text.longHeadings.push({ el: describe(el), words: w });
+  }
+  // Filler phrases: words that add length but no meaning (content-clarity.md, "Microcopy lengths").
+  const FILLER = /\b(silakan|silahkan|klik di sini|klik tombol( di bawah)?|tekan tombol|(anda|kamu) (dapat|bisa) (melihat|mengelola|menambah|mengubah|menghapus|mengisi)|berikut (adalah|ini)|(di|pada) bawah ini|(di|pada) halaman ini|selamat datang (kembali )?di|click here|please note|in order to|welcome to (the|our))\b/i;
+  const seenFiller = new Set();
+  const fw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = fw.nextNode(); n && text.filler.length < 15; n = fw.nextNode()) {
+    const p = n.parentElement;
+    if (!p || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(p.tagName) || exempt(p) || p.closest('[data-no-text-check]') || seenFiller.has(p)) continue;
+    const m = n.textContent.replace(/\s+/g, ' ').match(FILLER);
+    if (!m || !visible(p)) continue;
+    seenFiller.add(p);
+    text.filler.push({ el: describe(p), phrase: m[0] });
   }
   text.longParagraphs = text.longParagraphs.slice(0, 15);
   text.longButtons = text.longButtons.slice(0, 15);
@@ -1020,7 +1033,7 @@ function inspect() {
       const entry = { url, width, status, screenshot: shot, ...result, perf, perfIssues, a11y, stress, nativeDialogs: dialogs, pageErrors: errors };
       const t = result.text || { longParagraphs: [], longButtons: [], longHeadings: [] };
       const overBudget = t.viewportBudget && t.firstViewportWords > t.viewportBudget;
-      const textIssues = args.text ? (overBudget ? 1 : 0) + t.longParagraphs.length + t.longButtons.length + t.longHeadings.length + (t.longCardText || []).length : 0;
+      const textIssues = args.text ? (overBudget ? 1 : 0) + t.longParagraphs.length + t.longButtons.length + t.longHeadings.length + (t.longCardText || []).length + (t.filler || []).length : 0;
       const polishCount = (result.cramped || []).length + (result.squeezed || []).length + (result.unevenRows || []).length + (result.scrollers || []).reduce((n, o) => n + o.problems.length, 0)
         + (args.design && result.design ? result.design.issues.length : 0);
       const count = (result.overflowPx > 0 ? 1 : 0) + result.overlaps.length + result.clipped.length + result.smallTargets.length + (result.misaligned || []).length + polishCount + textIssues + (result.numbers ? result.numbers.malformed.length : 0) + perfIssues.length + a11yIssues.length + stressCount + dialogs.length + errors.length;
@@ -1066,7 +1079,8 @@ function inspect() {
       else if (t.firstViewportWords) console.log(`    (info) words in first screen: ${t.firstViewportWords}`);
       t.longParagraphs.slice(0, 6).forEach((o) => console.log(`    ${tag}long paragraph (${o.words} words, budget 30): ${o.el}`));
       t.longButtons.slice(0, 6).forEach((o) => console.log(`    ${tag}long button label (${o.words} words, budget 3): ${o.el}`));
-      t.longHeadings.slice(0, 6).forEach((o) => console.log(`    ${tag}long heading (${o.words} words, budget 10): ${o.el}`));
+      t.longHeadings.slice(0, 6).forEach((o) => console.log(`    ${tag}long heading (${o.words} words, budget 8): ${o.el}`));
+      (t.filler || []).slice(0, 6).forEach((o) => console.log(`    ${tag}filler "${o.phrase}": ${o.el} — delete it; the label or button already says it`));
       (t.longCardText || []).slice(0, 6).forEach((o) => console.log(`    ${tag}long card text (${o.words} words, budget 15 / 2 lines) in ${o.card}: ${o.el} — cut to one line, or show numbers/badges and move details to a detail page`));
       if (result.numbers) {
         result.numbers.malformed.forEach((o) => console.log(`    number format: "${o.text}" — ${o.why} (${o.where}); format with Intl.NumberFormat`));

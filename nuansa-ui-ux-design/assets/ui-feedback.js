@@ -14,6 +14,8 @@
  *   <form method="post" action="/users/5" data-confirm="Hapus pengguna ini?" data-confirm-variant="danger">…</form>
  *   <button type="submit" name="action" value="archive" data-confirm="Arsipkan?">Arsipkan</button>
  * Optional attributes: data-confirm-title, data-confirm-ok, data-confirm-cancel, data-confirm-variant (danger|primary).
+ * Defaults keep the copy short: the question becomes the dialog title, and the confirm button
+ * repeats the trigger's own label ([Hapus] → [Hapus], never [Ya] / [OK]).
  *
  * Pair with ui-feedback.css. Uses design tokens (--color-primary, etc.) with fallbacks.
  * All text is inserted with textContent, so messages are never interpreted as HTML.
@@ -211,11 +213,24 @@
 
   var PASS = '__uifConfirmed';
 
-  function confirmFromElement(node) {
+  // The confirm button repeats the action's verb: a [Hapus] trigger gets a [Hapus] confirm, not [Ya].
+  function ownLabel(node) {
+    var t = (node.tagName === 'INPUT' ? node.value : node.textContent || '').replace(/\s+/g, ' ').trim();
+    var words = t.split(' ').filter(function (w) { return /[A-Za-z\u00C0-\u024F]/.test(w); }).length;
+    return t && words >= 1 && t.split(' ').length <= 3 && t.length <= 20 ? t : undefined;
+  }
+
+  function confirmFromElement(node, submitter) {
+    var title = node.getAttribute('data-confirm-title') || undefined;
+    var message = node.getAttribute('data-confirm');
+    // "Hapus produk ini? Tidak bisa dibatalkan." → the question is the title, the rest the message
+    // (no generic "Konfirmasi" heading above the real question).
+    var q = !title && message && message.match(/^([^?]{1,60}\?)\s*(.*)$/);
+    if (q) { title = q[1]; message = q[2] || undefined; }
     return confirmDialog({
-      title: node.getAttribute('data-confirm-title') || undefined,
-      message: node.getAttribute('data-confirm'),
-      confirmText: node.getAttribute('data-confirm-ok') || undefined,
+      title: title,
+      message: message,
+      confirmText: node.getAttribute('data-confirm-ok') || (node.tagName === 'FORM' ? (submitter && ownLabel(submitter)) : ownLabel(node)) || undefined,
       cancelText: node.getAttribute('data-confirm-cancel') || undefined,
       variant: node.getAttribute('data-confirm-variant') || 'danger'
     });
@@ -248,7 +263,7 @@
     e.preventDefault();
     e.stopImmediatePropagation();
     var submitter = e.submitter || null;
-    confirmFromElement(form).then(function (ok) {
+    confirmFromElement(form, submitter).then(function (ok) {
       if (!ok) return;
       form[PASS] = true;
       if (typeof form.requestSubmit === 'function') form.requestSubmit(submitter);
@@ -264,8 +279,8 @@
    * Custom text per field: data-error-message="…" (or data-error-required / data-error-pattern …).
    */
   var V = isId
-    ? { required: 'Wajib diisi.', select: 'Silakan pilih salah satu.', check: 'Centang untuk melanjutkan.', email: 'Format email tidak valid.', url: 'Format URL tidak valid (awali dengan https://).', tooShort: 'Minimal {n} karakter.', tooLong: 'Maksimal {n} karakter.', min: 'Nilai minimal {n}.', max: 'Nilai maksimal {n}.', step: 'Nilai tidak sesuai kelipatan.', pattern: 'Format tidak sesuai.', number: 'Masukkan angka yang valid.', invalid: 'Isian tidak valid.', summary: 'Periksa {n} isian yang ditandai.' }
-    : { required: 'This field is required.', select: 'Please choose an option.', check: 'Please tick this box to continue.', email: 'Enter a valid email address.', url: 'Enter a valid URL (starting with https://).', tooShort: 'Use at least {n} characters.', tooLong: 'Use at most {n} characters.', min: 'Value must be at least {n}.', max: 'Value must be at most {n}.', step: 'Value is not a valid step.', pattern: 'Format does not match.', number: 'Enter a valid number.', invalid: 'This value is not valid.', summary: 'Check the {n} highlighted fields.' };
+    ? { required: 'Wajib diisi.', select: 'Pilih salah satu.', check: 'Centang untuk melanjutkan.', email: 'Contoh: nama@email.com', url: 'Awali dengan https://', tooShort: 'Minimal {n} karakter.', tooLong: 'Maksimal {n} karakter.', min: 'Nilai minimal {n}.', max: 'Nilai maksimal {n}.', step: 'Gunakan kelipatan {n}.', pattern: 'Format tidak sesuai.', number: 'Isi dengan angka.', invalid: 'Isian tidak valid.', summary: 'Periksa {n} isian yang ditandai.' }
+    : { required: 'This field is required.', select: 'Choose an option.', check: 'Tick this box to continue.', email: 'Example: name@email.com', url: 'Enter a valid URL (starting with https://).', tooShort: 'Use at least {n} characters.', tooLong: 'Use at most {n} characters.', min: 'Value must be at least {n}.', max: 'Value must be at most {n}.', step: 'Use a multiple of {n}.', pattern: 'Format does not match.', number: 'Enter a valid number.', invalid: 'This value is not valid.', summary: 'Check the {n} highlighted fields.' };
 
   function fieldMessage(el) {
     var v = el.validity, d = el.dataset || {};
@@ -277,7 +292,7 @@
     if (v.tooLong) return pick('length', V.tooLong, el.maxLength);
     if (v.rangeUnderflow) return pick('range', V.min, el.min);
     if (v.rangeOverflow) return pick('range', V.max, el.max);
-    if (v.stepMismatch) return pick('range', V.step);
+    if (v.stepMismatch) return pick('range', V.step, el.step && el.step !== 'any' ? el.step : 1);
     if (v.patternMismatch) return pick('pattern', el.title || V.pattern);
     if (v.customError) return el.validationMessage;
     return d.errorMessage || V.invalid;
