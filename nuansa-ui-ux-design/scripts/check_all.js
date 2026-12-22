@@ -20,7 +20,8 @@
  *   --full               All widths, accessibility (axe) and performance.
  *   --matrix             Responsive pass at 320,360,390,768,1024,1366,1920 and 844x390 (overrides
  *                        --widths). Use it for the final check.
- *   --dark               Add a second responsive pass in the dark color scheme.
+ *   --dark               Add a second responsive pass in the dark theme; fails if the page stays light.
+ *                        Contrast is measured only with --full and axe-core installed.
  *   --stress             Add the stress pass (long text, big numbers).
  *   --no-states          Skip state_check.js (forms, modals, data states, hover/focus).
  *   --no-composition     Skip composition_check.js (balanced gaps, bottom stack, edges).

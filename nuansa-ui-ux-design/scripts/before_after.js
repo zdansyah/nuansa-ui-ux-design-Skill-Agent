@@ -62,14 +62,14 @@ const bIssues = issuesByShot(a.before), aIssues = issuesByShot(a.after);
 fs.mkdirSync(path.join(a.out, 'img', 'before'), { recursive: true });
 fs.mkdirSync(path.join(a.out, 'img', 'after'), { recursive: true });
 
-// Group: "<page>-<width>[-stress].png"
+// Group: "<page>-<width>[x<height>][-dark][-stress].png"
 const groups = {};
 for (const n of names) {
-  const m = n.match(/^(.*)-(\d+)(-stress)?\.png$/);
+  const m = n.match(/^(.*)-(\d+)(x\d+)?(-dark)?(-stress)?\.png$/);
   const page = m ? m[1] : n.replace(/\.png$/, '');
-  const label = m ? `${m[2]}px${m[3] ? ' · stress' : ''}` : n;
+  const label = m ? `${m[2]}${m[3] || 'px'}${m[4] ? ' · dark' : ''}${m[5] ? ' · stress' : ''}` : n;
   const width = m ? Number(m[2]) : 0;
-  (groups[page] = groups[page] || []).push({ n, label, width, stress: !!(m && m[3]) });
+  (groups[page] = groups[page] || []).push({ n, label, width, stress: !!(m && m[5]) });
   if (beforeSet.has(n)) fs.copyFileSync(path.join(a.before, n), path.join(a.out, 'img', 'before', n));
   if (afterFiles.includes(n)) fs.copyFileSync(path.join(a.after, n), path.join(a.out, 'img', 'after', n));
 }

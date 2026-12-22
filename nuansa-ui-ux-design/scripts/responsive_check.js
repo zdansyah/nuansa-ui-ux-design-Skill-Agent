@@ -16,8 +16,9 @@
  *                        tablet portrait, tablet landscape / small laptop, laptop, desktop).
  *                        An entry may be WxH for its own height, e.g. 844x390 (phone on its side).
  *   --matrix             Widths 320,360,390,768,1024,1366,1920 plus 844x390: the wider sweep.
- *   --dark               Emulate prefers-color-scheme: dark (screenshots end in -dark). Sites that
- *                        switch theme with a class or a toggle need that set by hand.
+ *   --dark               Check the dark theme (screenshots end in -dark): emulates the system setting,
+ *                        then tries data-theme / data-bs-theme / class "dark". A page that stays
+ *                        light is an issue, never a silent pass. Contrast needs axe-core.
  *   --height <px>        Viewport height (default: 900).
  *   --out <dir>          Output dir for screenshots + report.json (default: ./responsive-report).
  *   --wait <ms>          Extra wait after load, for animations/data (default: 500).
@@ -182,11 +183,12 @@ function collectPerf() {
 function stressify() {
   const LONG = 'Pengembangan_Infrastruktur_Digital@perusahaan-contoh-panjang.co.id';
   // Real user data: no spaces at all, emoji, Japanese, quotes and URL-like symbols.
-  const NASTY = [LONG, 'A'.repeat(200), '📦🎉👨‍👩‍👧‍👦 Paket 🇮🇩', '東京都渋谷区の非常に長い商品名テストデータ', `"Kaos" 'Polos' <b> # % & ? 0`];
+  // Only where user data goes (names, titles, cells), not in chips, deltas, labels or buttons.
+  const NASTY = ['A'.repeat(200), '📦🎉👨‍👩‍👧‍👦 Paket 🇮🇩', '東京都渋谷区の非常に長い商品名テストデータ', `"Kaos" 'Polos' <b> # % & ? 0`];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const nodes = [];
   for (let t = walker.nextNode(); t; t = walker.nextNode()) nodes.push(t);
-  let n = 0;
+  let n = 0, u = 0;
   for (const t of nodes) {
     const p = t.parentElement;
     if (!p || /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|OPTION|TITLE)$/.test(p.tagName) || !t.textContent.trim()) continue;
@@ -195,10 +197,39 @@ function stressify() {
     const s = t.textContent;
     if (/\d/.test(s) && /^[\s\d.,:%+\-\/Rp$€£¥kKmMjtJT]*$/.test(s)) { t.textContent = s.replace(/\d[\d.,]*/g, '9.999.999.999'); continue; }
     const words = s.trim().split(/\s+/).length;
-    t.textContent = words <= 4 ? `${s} ${s.trim()}${n % 4 === 0 ? ' ' + NASTY[(n / 4) % NASTY.length] : ''}` : `${s} ${s.trim()}`;
+    t.textContent = words <= 4 ? `${s} ${s.trim()}${n % 4 === 0 ? ' ' + LONG : ''}` : `${s} ${s.trim()}`;
+    const userData = /[a-z]{3}/i.test(s) && p.closest('h1, h2, h3, h4, td, li, dd, figcaption, [class*="name"], [class*="title"]')
+      && !p.closest('button, a, label, nav, th, code, [role=tab], [class*="btn"], [class*="badge"], [class*="chip"], [class*="tag"], [class*="delta"]');
+    if (userData && (words > 4 || n % 4)) t.textContent += ' ' + NASTY[u++ % NASTY.length];
   }
   document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=number]):not([type=date]), textarea').forEach((i) => { try { i.value = `${LONG} ${LONG}`; } catch (e) { /* ignore */ } });
   return n;
+}
+
+// Runs inside the page: is most of the first screen a dark surface? With force, switch on the
+// usual theme hooks first. Returns true/false.
+async function darkSurface(force) {
+  if (force) {
+    for (const e of [document.documentElement, document.body]) {
+      for (const a of ['data-theme', 'data-bs-theme', 'data-mode']) e.setAttribute(a, 'dark');
+      e.classList.remove('light'); e.classList.add('dark');
+    }
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  const lum = [];
+  for (let i = 1; i < 6; i++) for (let j = 1; j < 6; j++) {
+    cx.fillStyle = '#fff'; cx.fillRect(0, 0, 1, 1);
+    const layers = [];
+    for (let e = document.elementFromPoint(innerWidth * i / 6, innerHeight * j / 6); e; e = e.parentElement) layers.unshift(getComputedStyle(e).backgroundColor);
+    if (getComputedStyle(document.documentElement).colorScheme === 'dark') { cx.fillStyle = '#121212'; cx.fillRect(0, 0, 1, 1); }
+    layers.unshift(getComputedStyle(document.body).backgroundColor); // body paints the whole canvas
+    for (const c of layers) { cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); }
+    const [r, g, b] = cx.getImageData(0, 0, 1, 1).data;
+    lum.push(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  }
+  return lum.sort((a, b) => a - b)[12] < 110;
 }
 
 // Runs inside the page: decode a PNG screenshot on a canvas and return the % of quiet blocks.
@@ -1000,6 +1031,15 @@ function inspect() {
         errors.push('navigation: ' + e.message.split('\n')[0]);
       }
       await page.waitForTimeout(args.wait);
+      let themeNote = '';
+      if (args.dark) {
+        try {
+          if (!(await page.evaluate(darkSurface, false))) {
+            if (await page.evaluate(darkSurface, true)) themeNote = 'dark theme switched on with data-theme / class "dark" (it does not follow the system setting)';
+            else errors.push('dark theme did not turn on: the page is still light, so dark mode was NOT checked — switch it on by hand, or drop --dark if there is no dark theme');
+          }
+        } catch (e) { errors.push('dark: ' + e.message.split('\n')[0]); }
+      }
       let result = { overflowPx: 0, overflowing: [], overlaps: [], clipped: [], smallTargets: [] };
       try { result = await page.evaluate(inspect); } catch (e) { errors.push('inspect: ' + e.message); }
       // Whitespace as the eye sees it: share of quiet 16×16 blocks (no edges, flat color) in the
@@ -1138,6 +1178,7 @@ function inspect() {
       }
       dialogs.forEach((d) => console.log(`    native dialog fired → ${d}`));
       errors.forEach((e) => console.log(`    page error: ${e}`));
+      if (themeNote) console.log(`    (info) ${themeNote}`);
       failedLoads.slice(0, 4).forEach((e) => console.log(`    (info) ${e}`));
     }
   }

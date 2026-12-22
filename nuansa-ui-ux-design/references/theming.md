@@ -54,8 +54,9 @@ Theme dimensions (keep it to these; more knobs = more ways to make it ugly):
 5. Dark mode only overrides neutral/surface tokens under `[data-theme="dark"]`
    (see `design-tokens.md`). Never write per-component dark styles.
 
-**Check both themes.** Run `check_all.js --dark` (it emulates the system setting; a toggle or
-class-based theme must be switched on by hand) and read the `-dark` screenshots. Surfaces
+**Check both themes.** Run `check_all.js --dark` and read the `-dark` screenshots. It emulates
+the system setting, then tries `data-theme`, `data-bs-theme` and class `dark`; a page that
+stays light fails as "not checked". Contrast is measured only with `--full` + `axe-core`. Surfaces
 that are **always dark** (photo/video viewer, lightbox, code block) need their own fixed
 text, icon, border and focus-ring tokens: inherited light-theme text turns invisible on
 them, so check them in both themes.

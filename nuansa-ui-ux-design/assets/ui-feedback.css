@@ -51,8 +51,12 @@
 }
 .uif-dialog[open] { animation: uif-pop var(--duration, 160ms) var(--ease, ease-out); }
 .uif-dialog::backdrop { background: rgb(15 23 42 / .45); backdrop-filter: blur(2px); }
-.uif-dialog__panel { display: flex; flex-direction: column; gap: var(--space-3, .75rem); padding: var(--space-6, 1.5rem); margin: 0; }
-.uif-dialog__title { margin: 0; font-size: var(--text-lg, 1.125rem); font-weight: var(--weight-semibold, 600); line-height: 1.3; }
+/* Only the message scrolls: title and buttons stay on screen (the dialog itself scrolls as a last resort). */
+.uif-dialog__panel { box-sizing: border-box; max-height: calc(100dvh - 2rem); display: flex; flex-direction: column; gap: var(--space-3, .75rem); padding: var(--space-6, 1.5rem); margin: 0; }
+.uif-dialog__panel > * { flex: none; }
+.uif-dialog__title { margin: 0; font-size: var(--text-lg, 1.125rem); font-weight: var(--weight-semibold, 600); line-height: 1.3;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.uif-dialog__panel > .uif-dialog__msg { flex: 0 1 auto; min-height: 1.55em; overflow: auto; }
 .uif-dialog__msg { margin: 0; color: var(--color-text-muted, #64748b); font-size: var(--text-sm, .875rem); line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .uif-dialog__field { display: grid; gap: var(--space-1, .25rem); }
 .uif-dialog__label { font-size: var(--text-sm, .875rem); font-weight: var(--weight-medium, 500); }

@@ -70,6 +70,8 @@ function parseArgs(argv) {
   return a;
 }
 
+const TRIGGERS = '[data-bs-toggle=modal], [data-toggle=modal], [aria-haspopup=dialog], [data-modal-target], [data-modal], [data-dialog-open], [onclick*="odal"], [onclick*="ialog"], [onclick*="showModal"], [aria-controls]';
+
 const slug = (u) => (u.replace(/^[a-z]+:\/\/[^/]*/i, '').split('/').filter(Boolean).slice(-2).join('-').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home').slice(0, 60);
 
 // ---------- in-page helpers (serialized into the page) ----------
@@ -115,11 +117,14 @@ function pageHelpers() {
       fields.forEach((f, i) => { if (f.tagName !== 'SELECT') f.value = saved[i]; });
       return { fields: fields.length, constrained: constrained.length, invalid: invalid.length, silent, label: __sc.describe(form) };
     },
+    openDialog() {
+      return [...document.querySelectorAll('dialog, [role=dialog], [aria-modal=true], .modal')].find((el) => __sc.visible(el) && !window.__scVisibleBefore.has(el));
+    },
     // Can a finger reach the dialog's main button? Only containers the user can really scroll
     // are scrolled (scrollIntoView would also move overflow:hidden boxes).
     mainButton(d) {
       const btns = [...d.querySelectorAll('button, input[type=submit], [role=button]')].filter((b) => __sc.visible(b));
-      return d.querySelector('[class*="primary"]:is(button, a, input)') || btns.find((b) => b.type === 'submit' && !/batal|cancel|tutup|close|^✕|^×/i.test((b.innerText || b.value || b.getAttribute('aria-label') || '').trim())) || null;
+      return [...d.querySelectorAll('[class*="primary"]:is(button, a, input)')].find((b) => __sc.visible(b)) || btns.find((b) => b.type === 'submit' && !/batal|cancel|tutup|close|^✕|^×/i.test((b.innerText || b.value || b.getAttribute('aria-label') || '').trim())) || null;
     },
     reachable(b) {
       const scrolled = [];
@@ -325,7 +330,7 @@ function pageHelpers() {
         }, ti);
         if (!label || seen.has(label)) continue;
         seen.add(label);
-        await m.page.evaluate((ti) => window.__scTriggers[ti].click(), ti);
+        await m.page.evaluate((ti) => { window.__scTriggers[ti].focus(); window.__scTriggers[ti].click(); }, ti); // focus first, as a real tap or Enter does
         await m.page.waitForTimeout(450);
         const st = await m.page.evaluate((ti) => {
           const cands = [...document.querySelectorAll('dialog, [role=dialog], [aria-modal=true], .modal, [class*="modal"], [class*="drawer"], [class*="sheet"], [id*="modal" i], [id*="dialog" i]')]
@@ -345,31 +350,6 @@ function pageHelpers() {
         await m.page.screenshot({ path: shot }).catch(() => {});
         shots.push(shot);
         const probs = [];
-        // The same open dialog on a small phone, a phone on its side, and with a very long title.
-        for (const [w, h] of [[375, 780], [320, 568], [844, 390]]) {
-          await m.page.setViewportSize({ width: w, height: h });
-          await m.page.waitForTimeout(250);
-          const r = await m.page.evaluate(() => {
-            const d = [...document.querySelectorAll('dialog, [role=dialog], [aria-modal=true], .modal')].filter((el) => __sc.visible(el) && !window.__scVisibleBefore.has(el))[0];
-            const b = d && __sc.mainButton(d);
-            if (!b) return null;
-            const before = __sc.reachable(b);
-            const title = d.querySelector('h1, h2, h3, h4, legend, .modal-title, [class*="title"]');
-            let after = true;
-            if (title) {
-              const old = title.textContent;
-              title.textContent = 'Laporan_penjualan_' + 'x'.repeat(180) + ' (salinan akhir).pdf';
-              after = __sc.reachable(b) && d.scrollWidth <= d.clientWidth + 2;
-              title.textContent = old;
-            }
-            return { before, after, b: __sc.describe(b) };
-          }).catch(() => null);
-          if (!r) continue;
-          if (!r.before) probs.push(`main button ${r.b} can't be reached at ${w}x${h} (keep header and footer fixed, scroll only the body)`);
-          else if (!r.after) probs.push(`a 200-character title pushes the dialog apart at ${w}x${h} (clamp the title to 1–3 lines, overflow-wrap: anywhere)`);
-        }
-        await m.page.setViewportSize({ width: 375, height: 780 });
-        await m.page.waitForTimeout(250);
         if (st.overflowX) probs.push('wider than a 375px screen');
         if (st.tooTall) probs.push('taller than the screen without scrolling inside');
         if (!st.named) probs.push('no title/accessible name');
@@ -398,22 +378,49 @@ function pageHelpers() {
           }
         }
         else if (!after.focusBack) probs.push('focus not returned to the button that opened it');
-        if (probs.length) issues.push(`modal from ${label}: ${probs.join('; ')}`);
-        if (ti === 0) { // once per page: Android Back should close the dialog, not leave the page
-          await m.page.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => {});
-          const here = m.page.url().split('#')[0];
-          const reopened = await m.page.evaluate((label) => {
-            const el = [...document.querySelectorAll('[data-bs-toggle=modal], [data-toggle=modal], [aria-haspopup=dialog], [data-modal-target], [data-modal], [data-dialog-open], [onclick*="odal"], [onclick*="ialog"], [onclick*="showModal"], [aria-controls]')].find((e) => __sc.visible(e) && __sc.describe(e) === label);
-            if (el) el.click();
-            return !!el;
-          }, label).catch(() => false);
-          if (reopened) {
-            await m.page.waitForTimeout(400);
+        // A fresh copy of the dialog on a small phone, a phone on its side, and with a very long title.
+        await m.page.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => {});
+        const here = m.page.url().split('#')[0];
+        const reopened = await m.page.evaluate(({ label, sel }) => {
+          window.__scVisibleBefore = new Set([...document.querySelectorAll('dialog, [role=dialog], [aria-modal=true], .modal')].filter(__sc.visible));
+          const el = [...document.querySelectorAll(sel)].find((e) => __sc.visible(e) && __sc.describe(e) === label);
+          if (el) el.click();
+          return !!el;
+        }, { label, sel: TRIGGERS }).catch(() => false);
+        if (reopened) {
+          for (const [w, h] of [[375, 780], [320, 568], [844, 390]]) {
+            await m.page.setViewportSize({ width: w, height: h });
+            await m.page.waitForTimeout(300);
+            const r = await m.page.evaluate(() => {
+              const d = __sc.openDialog(), b = d && __sc.mainButton(d);
+              if (!b) return null;
+              const before = __sc.reachable(b), wide = d.scrollWidth - d.clientWidth;
+              // Swap only the heading's own text, so icons and buttons beside it stay in place.
+              const head = [...d.querySelectorAll('h1, h2, h3, h4, legend, [class*="title"]')].find((e) => __sc.visible(e) && !e.contains(b));
+              const text = head && [...head.childNodes].find((c) => c.nodeType === 3 && c.nodeValue.trim());
+              let after = true;
+              if (text) {
+                const old = text.nodeValue;
+                text.nodeValue = 'Laporan_penjualan_' + 'x'.repeat(180) + ' (salinan akhir).pdf';
+                after = __sc.reachable(b) && d.scrollWidth - d.clientWidth <= Math.max(2, wide);
+                text.nodeValue = old;
+              }
+              return { before, after, b: __sc.describe(b) };
+            }).catch(() => null);
+            if (!r) continue;
+            if (!r.before) probs.push(`main button ${r.b} can't be reached at ${w}x${h} (keep header and footer fixed, scroll only the body)`);
+            else if (!r.after) probs.push(`a 200-character title pushes the dialog apart at ${w}x${h} (clamp the title to 1–3 lines, overflow-wrap: anywhere)`);
+          }
+          await m.page.setViewportSize({ width: 375, height: 780 });
+          await m.page.waitForTimeout(200);
+          const open = await m.page.evaluate(() => { const d = __sc.openDialog(); return d ? (d.matches('dialog:modal') ? 'native' : 'custom') : ''; }).catch(() => '');
+          if (ti === 0 && open) { // once per page: Back should close the dialog, not leave the page
             await m.page.goBack({ timeout: 5000 }).catch(() => {});
             await m.page.waitForTimeout(300);
-            if (m.page.url().split('#')[0] !== here) info.push(`Back leaves the page while the dialog from ${label} is open — on phones Back should close the top layer first (history.pushState on open, close on popstate)`);
+            if (m.page.url().split('#')[0] !== here) info.push(`Back leaves the page while the dialog from ${label} is open — ${open === 'native' ? 'Chrome on Android closes a native <dialog> with Back by itself, but iPhone swipe-back and desktop Back do not' : 'close the top layer first'} (history.pushState on open, close on popstate)`);
           }
         }
+        if (probs.length) issues.push(`modal from ${label}: ${probs.join('; ')}`);
       }
       if (triggerCount > args.maxModals) info.push(`${triggerCount} dialog triggers — checked the first ${args.maxModals} (--max-modals)`);
       await m.ctx.close();
@@ -451,17 +458,28 @@ function pageHelpers() {
         }, /memuat|loading|tunggu|sedang/i, '[aria-busy=true], [class*="skeleton"], [class*="spinner"], [class*="loading"], [role=progressbar], [class*="shimmer"]',
         'while data loads the page shows nothing — add a skeleton/loading state that matches the final layout'],
       ];
+      // Words like "Masuk" or "Hak akses" in the menu are not a message: for offline and 403 only
+      // text that the normal page doesn't have counts.
+      const base = await newPage(1280, 900);
+      let normal = [];
+      try {
+        await base.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        await base.page.waitForTimeout(1500);
+        normal = await base.page.evaluate(() => document.body.innerText.split('\n').map((l) => l.trim()).filter(Boolean));
+      } catch (e) { /* fall back to matching all text */ }
+      await base.ctx.close();
       for (const [kind, fn, textRe, sel, msg] of variants) {
         const v = await newPage(1280, 900, fn);
         try {
           await v.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
           await v.page.waitForTimeout(kind === 'slow' ? 700 : 1500);
-          const found = await v.page.evaluate(({ src, sel }) => {
+          const found = await v.page.evaluate(({ src, sel, normal }) => {
             const re = new RegExp(src, 'i');
+            if (normal) return document.body.innerText.split('\n').some((l) => l.trim() && !normal.includes(l.trim()) && re.test(l));
             const byText = [...document.querySelectorAll('body *')].some((el) => __sc.visible(el) && el.children.length === 0 && re.test(el.textContent || ''));
             const bySel = [...document.querySelectorAll(sel)].some(__sc.visible);
             return byText || bySel;
-          }, { src: textRe.source, sel });
+          }, { src: textRe.source, sel, normal: kind === 'offline' || kind === 'forbidden' ? normal : null });
           const shot = path.join(args.out, `${name}-${kind}.png`);
           await v.page.screenshot({ path: shot }).catch(() => {});
           shots.push(shot);
@@ -471,7 +489,7 @@ function pageHelpers() {
             if (!retry) issues.push(`${kind} state: the message has no way to try again — add a "Coba lagi" button`);
           }
           else if (kind === 'forbidden') {
-            const says = await v.page.evaluate(() => /izin|akses|berhak|forbidden|permission|not allowed|unauthori[sz]ed|403/i.test(document.body.innerText));
+            const says = await v.page.evaluate((normal) => document.body.innerText.split('\n').some((l) => !normal.includes(l.trim()) && /izin|akses|berhak|forbidden|permission|not allowed|unauthori[sz]ed|403/i.test(l)), normal);
             if (!says) info.push('403 shows a generic error: say "no access" and who to ask, "Coba lagi" won\'t help there');
           }
         } catch (e) { info.push(`${kind} state skipped: ${e.message.split('\n')[0]}`); }

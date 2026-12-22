@@ -137,7 +137,8 @@ Menus, sheets, dialogs and photo viewers stack. Closing always takes the **top**
 
 - **Esc, outside click and the Back button** (Android Back, browser Back) close the top layer
   before anything else; Back must not leave the page while a layer is open. In a SPA, push a
-  history entry when a layer opens and close it on `popstate` (or use router state).
+  history entry when a layer opens and close it on `popstate` (or use router state). Chrome on
+  Android closes a native `<dialog>` with Back by itself; iPhone swipe-back and desktop Back don't.
 - Outside click does not discard typed input: keep the dialog, or ask first.
 - **Close, then reopen:** the page behind keeps its scroll position; lists and panels keep the
   selection, filter and tab; a form or panel meant to start fresh does start fresh (no old
