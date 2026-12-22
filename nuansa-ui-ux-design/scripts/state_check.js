@@ -31,8 +31,11 @@
  *     visible text)? native alert used for validation? forms without any client validation
  *   - modals: opens, fits a 375px screen (or scrolls inside), has a name, moves focus inside,
  *     closes with Esc, returns focus to the trigger; screenshot of each modal
+ *   - modals under stress: main button reachable at 375x780, 320x568 and 844x390 (phone on
+ *     its side), also with a 200-character title; does Back close the dialog? (info)
  *   - data states (pages that load JSON with fetch/XHR): empty data → empty state shown?
- *     API error → error message shown? slow API → loading indicator shown? (screenshots)
+ *     API error or lost connection → message and a retry button? 403 → says "no access"?
+ *     slow API → loading indicator shown? (screenshots)
  *     Server-rendered pages are listed so their empty/error states are checked by hand.
  *   - feedback system: is there a toast/notification mechanism for action results?
  * Exit code 1 when any issue is found.
@@ -111,6 +114,28 @@ function pageHelpers() {
       const silent = invalid.filter((f) => !hasMsg(f)).map((f) => f.name || f.id || f.type);
       fields.forEach((f, i) => { if (f.tagName !== 'SELECT') f.value = saved[i]; });
       return { fields: fields.length, constrained: constrained.length, invalid: invalid.length, silent, label: __sc.describe(form) };
+    },
+    // Can a finger reach the dialog's main button? Only containers the user can really scroll
+    // are scrolled (scrollIntoView would also move overflow:hidden boxes).
+    mainButton(d) {
+      const btns = [...d.querySelectorAll('button, input[type=submit], [role=button]')].filter((b) => __sc.visible(b));
+      return d.querySelector('[class*="primary"]:is(button, a, input)') || btns.find((b) => b.type === 'submit' && !/batal|cancel|tutup|close|^✕|^×/i.test((b.innerText || b.value || b.getAttribute('aria-label') || '').trim())) || null;
+    },
+    reachable(b) {
+      const scrolled = [];
+      for (let p = b.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+        const cs = getComputedStyle(p);
+        if (!/auto|scroll/.test(cs.overflowY) || p.scrollHeight <= p.clientHeight + 1) continue;
+        const r = b.getBoundingClientRect(), pr = p.getBoundingClientRect();
+        scrolled.push([p, p.scrollTop]);
+        if (r.bottom > Math.min(pr.bottom, innerHeight)) p.scrollTop += r.bottom - Math.min(pr.bottom, innerHeight);
+        else if (r.top < Math.max(pr.top, 0)) p.scrollTop -= Math.max(pr.top, 0) - r.top;
+      }
+      const r = b.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const ok = r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= document.documentElement.clientWidth + 1 && !!hit && (b === hit || b.contains(hit));
+      scrolled.forEach(([p, top]) => { p.scrollTop = top; });
+      return ok;
     },
     controls() {
       const els = [...document.querySelectorAll('button, a[href], [role=button], input[type=submit], input[type=button], [role=tab], summary')]
@@ -320,6 +345,31 @@ function pageHelpers() {
         await m.page.screenshot({ path: shot }).catch(() => {});
         shots.push(shot);
         const probs = [];
+        // The same open dialog on a small phone, a phone on its side, and with a very long title.
+        for (const [w, h] of [[375, 780], [320, 568], [844, 390]]) {
+          await m.page.setViewportSize({ width: w, height: h });
+          await m.page.waitForTimeout(250);
+          const r = await m.page.evaluate(() => {
+            const d = [...document.querySelectorAll('dialog, [role=dialog], [aria-modal=true], .modal')].filter((el) => __sc.visible(el) && !window.__scVisibleBefore.has(el))[0];
+            const b = d && __sc.mainButton(d);
+            if (!b) return null;
+            const before = __sc.reachable(b);
+            const title = d.querySelector('h1, h2, h3, h4, legend, .modal-title, [class*="title"]');
+            let after = true;
+            if (title) {
+              const old = title.textContent;
+              title.textContent = 'Laporan_penjualan_' + 'x'.repeat(180) + ' (salinan akhir).pdf';
+              after = __sc.reachable(b) && d.scrollWidth <= d.clientWidth + 2;
+              title.textContent = old;
+            }
+            return { before, after, b: __sc.describe(b) };
+          }).catch(() => null);
+          if (!r) continue;
+          if (!r.before) probs.push(`main button ${r.b} can't be reached at ${w}x${h} (keep header and footer fixed, scroll only the body)`);
+          else if (!r.after) probs.push(`a 200-character title pushes the dialog apart at ${w}x${h} (clamp the title to 1–3 lines, overflow-wrap: anywhere)`);
+        }
+        await m.page.setViewportSize({ width: 375, height: 780 });
+        await m.page.waitForTimeout(250);
         if (st.overflowX) probs.push('wider than a 375px screen');
         if (st.tooTall) probs.push('taller than the screen without scrolling inside');
         if (!st.named) probs.push('no title/accessible name');
@@ -349,6 +399,21 @@ function pageHelpers() {
         }
         else if (!after.focusBack) probs.push('focus not returned to the button that opened it');
         if (probs.length) issues.push(`modal from ${label}: ${probs.join('; ')}`);
+        if (ti === 0) { // once per page: Android Back should close the dialog, not leave the page
+          await m.page.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => {});
+          const here = m.page.url().split('#')[0];
+          const reopened = await m.page.evaluate((label) => {
+            const el = [...document.querySelectorAll('[data-bs-toggle=modal], [data-toggle=modal], [aria-haspopup=dialog], [data-modal-target], [data-modal], [data-dialog-open], [onclick*="odal"], [onclick*="ialog"], [onclick*="showModal"], [aria-controls]')].find((e) => __sc.visible(e) && __sc.describe(e) === label);
+            if (el) el.click();
+            return !!el;
+          }, label).catch(() => false);
+          if (reopened) {
+            await m.page.waitForTimeout(400);
+            await m.page.goBack({ timeout: 5000 }).catch(() => {});
+            await m.page.waitForTimeout(300);
+            if (m.page.url().split('#')[0] !== here) info.push(`Back leaves the page while the dialog from ${label} is open — on phones Back should close the top layer first (history.pushState on open, close on popstate)`);
+          }
+        }
       }
       if (triggerCount > args.maxModals) info.push(`${triggerCount} dialog triggers — checked the first ${args.maxModals} (--max-modals)`);
       await m.ctx.close();
@@ -369,6 +434,16 @@ function pageHelpers() {
           return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Server error' }) });
         }, /gagal|error|kesalahan|coba lagi|failed|retry|something went wrong|tidak dapat|terjadi masalah/i, '[role=alert], [class*="error"], [class*="alert"]',
         'when the API fails the page shows no error — show a short message and a "Coba lagi" button'],
+        ['offline', async (route) => {
+          if (!isData(route.request())) return route.continue();
+          return route.abort('internetdisconnected');
+        }, /offline|koneksi|internet|jaringan|gagal|coba lagi|failed|retry|tidak dapat|connection|network/i, '[role=alert], [class*="offline"], [class*="error"]',
+        'with the connection lost the page shows nothing — say it is offline and offer "Coba lagi"'],
+        ['forbidden', async (route) => {
+          if (!isData(route.request())) return route.continue();
+          return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ message: 'Forbidden' }) });
+        }, /izin|akses|berhak|forbidden|permission|not allowed|unauthori[sz]ed|403|masuk|login|gagal|error|kesalahan/i, '[role=alert], [class*="error"], [class*="forbidden"]',
+        'when the server answers 403 the page shows nothing — say there is no access and who to ask'],
         ['slow', async (route) => {
           if (!isData(route.request())) return route.continue();
           await new Promise((r) => setTimeout(r, 2500));
@@ -391,6 +466,14 @@ function pageHelpers() {
           await v.page.screenshot({ path: shot }).catch(() => {});
           shots.push(shot);
           if (!found) issues.push(`${kind} state: ${msg}`);
+          else if (kind === 'error' || kind === 'offline') {
+            const retry = await v.page.evaluate(() => [...document.querySelectorAll('button, a[href], [role=button]')].some((el) => __sc.visible(el) && /coba|ulangi|muat ulang|segarkan|retry|try again|reload|refresh/i.test(`${el.innerText} ${el.getAttribute('aria-label') || ''}`)));
+            if (!retry) issues.push(`${kind} state: the message has no way to try again — add a "Coba lagi" button`);
+          }
+          else if (kind === 'forbidden') {
+            const says = await v.page.evaluate(() => /izin|akses|berhak|forbidden|permission|not allowed|unauthori[sz]ed|403/i.test(document.body.innerText));
+            if (!says) info.push('403 shows a generic error: say "no access" and who to ask, "Coba lagi" won\'t help there');
+          }
         } catch (e) { info.push(`${kind} state skipped: ${e.message.split('\n')[0]}`); }
         await v.ctx.close();
       }

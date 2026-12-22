@@ -52,8 +52,9 @@ clean structure with little text is not.
   press, loading); every action gets a response (inline error, toast, empty or error
   state); users never wonder what happened.
 - **Every state, not the happy path.** Check each page with empty data, a failed or slow
-  request, an empty form submit, every modal and every notification, not only when all
-  data is present and everything succeeds (`references/states-and-edge-cases.md`).
+  request, offline, no permission, an empty form submit, every menu, modal and notification,
+  and bad data (200-character names, emoji, 0, broken images), not only when all data is
+  present and everything succeeds (`references/states-and-edge-cases.md`).
 - **Every device gets its own layout.** Design for 360px first, then give tablet (768) and
   small laptop (1024) their own arrangement: change columns, navigation and where actions
   sit, never just shrink the desktop. Nothing overflows, overlaps or needs pinch-zoom
@@ -188,12 +189,14 @@ form field or break a submit handler.
    --url <login-page>` with a test account from the user (keep `.auth/` out of git).
    Dynamic routes: re-run with `--paths` and real ids. Use `--full` before the final report
    (4 widths, performance, and the axe audit if `axe-core` is installed: `npm i -D axe-core`)
-   and `--stress` for long content. Mobile web apps and anything used on tablets: add
+   and `--stress` for long content. For the final run add `--matrix` (320 to 1920px plus a
+   phone on its side) and, if the site has a dark theme, `--dark`. Mobile web apps and anything used on tablets: add
    `--devices` (emulated phones and tablets, portrait and landscape: touch targets, tablet
    stretch, one navigation, keyboard, rotation). Installable apps: add `--pwa` (manifest,
    icons, service worker, offline, install/update UI); `--pwa-light` for manifest + icons only.
-2. **Fix until it passes**, then look at the screenshots yourself: scripts catch broken
-   rules, not taste. Do the manual 10-minute accessibility pass.
+2. **Fix until it passes** (the root cause, never `overflow: hidden` on the page), then look
+   at the screenshots one by one: scripts catch broken rules, not taste. Open every menu and
+   dialog too. Do the manual 10-minute accessibility pass.
 3. **Feature regression**: walk the feature inventory (every form submits the same
    fields, every button and confirm still works); submit each form empty once (inline
    errors, never a browser bubble); run the project's tests/build.
@@ -201,7 +204,8 @@ form field or break a submit handler.
 5. **Report**: coverage first ("30/30 pages: 4 auth, 18 dashboard, 3 settings, 3 public,
    2 error; 9 modals, 6 tab groups"), what changed, flow changes, where tokens/components
    live and how to re-theme, what was removed and why, accessibility and performance,
-   anything unverified. With a baseline: `responsive_check.js … --out ui-after`, then
+   anything unverified. Name the screen sizes and devices you tested and what you did not:
+   emulated Chromium is not real Safari or a real iPhone, so say so. With a baseline: `responsive_check.js … --out ui-after`, then
    `before_after.js --before ui-before --after ui-after --out ui-report` for the client.
 
 ## Full coverage: no skipped pages

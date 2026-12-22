@@ -14,6 +14,10 @@
  *                        REDESIGN-CHECKLIST.md written by find_pages.py (checks every route).
  *   --widths <list>      Comma-separated viewport widths (default: 375,768,1024,1280,1440: phone,
  *                        tablet portrait, tablet landscape / small laptop, laptop, desktop).
+ *                        An entry may be WxH for its own height, e.g. 844x390 (phone on its side).
+ *   --matrix             Widths 320,360,390,768,1024,1366,1920 plus 844x390: the wider sweep.
+ *   --dark               Emulate prefers-color-scheme: dark (screenshots end in -dark). Sites that
+ *                        switch theme with a class or a toggle need that set by hand.
  *   --height <px>        Viewport height (default: 900).
  *   --out <dir>          Output dir for screenshots + report.json (default: ./responsive-report).
  *   --wait <ms>          Extra wait after load, for animations/data (default: 500).
@@ -68,7 +72,10 @@
  *     numbers, fills inputs, then re-checks overflow/overlap/clipping and saves *-stress.png.
  *     Real content is longer than mock content; this finds what breaks.
  *   - native alert/confirm/prompt dialogs fired during load (auto-dismissed)
- *   - uncaught page errors
+ *   - uncaught page errors and console.error (failed resource loads are info)
+ *   - junk text on screen ("null", "undefined", "NaN", "[object Object]", "Invalid Date") and
+ *     broken images. Mark exceptions with data-no-junk-check.
+ *   - overflow hidden on html/body that only hides elements sticking out of the screen
  * Exit code 1 when any issue is found.
  */
 const fs = require('fs');
@@ -80,6 +87,14 @@ try {
 } catch (e) {
   console.error('Playwright not found. Install with `npm i -D playwright && npx playwright install chromium`.');
   process.exit(2);
+}
+
+// "375" → 375 (uses --height); "844x390" → { w: 844, h: 390 }.
+function parseSizes(list) {
+  return list.split(',').map((v) => {
+    const [w, h] = v.trim().split('x').map(Number);
+    return h ? { w, h } : w;
+  }).filter(Boolean);
 }
 
 function parseArgs(argv) {
@@ -96,7 +111,9 @@ function parseArgs(argv) {
       const m = txt.match(/--paths ([^`\n]+)/);
       (m ? m[1].trim().split(/\s+/) : txt.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))).forEach((p) => a.paths.push(p));
     }
-    else if (k === '--widths') a.widths = next().split(',').map(Number).filter(Boolean);
+    else if (k === '--widths') a.widths = parseSizes(next());
+    else if (k === '--matrix') a.widths = parseSizes('320,360,390,768,1024,1366,1920,844x390');
+    else if (k === '--dark') a.dark = true;
     else if (k === '--height') a.height = Number(next());
     else if (k === '--out') a.out = next();
     else if (k === '--wait') a.wait = Number(next());
@@ -164,6 +181,8 @@ function collectPerf() {
 // Replace content with realistic worst cases: longer labels, unbroken tokens, huge numbers.
 function stressify() {
   const LONG = 'Pengembangan_Infrastruktur_Digital@perusahaan-contoh-panjang.co.id';
+  // Real user data: no spaces at all, emoji, Japanese, quotes and URL-like symbols.
+  const NASTY = [LONG, 'A'.repeat(200), '📦🎉👨‍👩‍👧‍👦 Paket 🇮🇩', '東京都渋谷区の非常に長い商品名テストデータ', `"Kaos" 'Polos' <b> # % & ? 0`];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const nodes = [];
   for (let t = walker.nextNode(); t; t = walker.nextNode()) nodes.push(t);
@@ -176,7 +195,7 @@ function stressify() {
     const s = t.textContent;
     if (/\d/.test(s) && /^[\s\d.,:%+\-\/Rp$€£¥kKmMjtJT]*$/.test(s)) { t.textContent = s.replace(/\d[\d.,]*/g, '9.999.999.999'); continue; }
     const words = s.trim().split(/\s+/).length;
-    t.textContent = words <= 4 ? `${s} ${s.trim()}${n % 4 === 0 ? ' ' + LONG : ''}` : `${s} ${s.trim()}`;
+    t.textContent = words <= 4 ? `${s} ${s.trim()}${n % 4 === 0 ? ' ' + NASTY[(n / 4) % NASTY.length] : ''}` : `${s} ${s.trim()}`;
   }
   document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=number]):not([type=date]), textarea').forEach((i) => { try { i.value = `${LONG} ${LONG}`; } catch (e) { /* ignore */ } });
   return n;
@@ -273,6 +292,23 @@ function inspect() {
       out.overflowing.push({ el: describe(el), left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width) });
     }
   }
+
+  // overflow hidden on the page itself hides the scrollbar, not the problem: content stays cut off.
+  const pageClips = [document.documentElement, document.body].some((e) => /hidden|clip/.test(getComputedStyle(e).overflowX));
+  out.maskedOverflow = pageClips && !out.overflowPx ? out.overflowing.filter((o) => o.left < vw && o.right > vw + 1).map((o) => o.el).slice(0, 5) : [];
+
+  // Text that means a value was missing, and images that failed to load.
+  const junk = /(^|[\s:(>·|-])(undefined|NaN|null|Invalid Date)(?=$|[\s,.;:)%<·|-])|\[object \w+\]/;
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  out.junkText = [];
+  for (let t = texts.nextNode(); t && out.junkText.length < 8; t = texts.nextNode()) {
+    const p = t.parentElement;
+    if (!p || p.closest('script, style, noscript, template, code, pre, textarea, [data-no-junk-check]') || !junk.test(t.textContent) || !visible(p)) continue;
+    out.junkText.push({ el: describe(p), text: t.textContent.trim().slice(0, 60) });
+  }
+  out.brokenImages = [...document.images]
+    .filter((i) => i.getAttribute('src') && i.complete && !i.naturalWidth && i.getBoundingClientRect().width > 0 && !i.closest('[data-no-junk-check]'))
+    .slice(0, 8).map((i) => (i.getAttribute('src') || '').slice(0, 80));
 
   // Overlapping interactive elements.
   const interactive = [...document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=menuitem]')]
@@ -911,7 +947,7 @@ function inspect() {
 
   const browser = await chromium.launch();
   // bypassCSP lets the axe-core audit script run on sites with a strict Content-Security-Policy (testing only).
-  const context = await browser.newContext({ bypassCSP: true, ...(args.storage ? { storageState: args.storage } : {}) });
+  const context = await browser.newContext({ bypassCSP: true, ...(args.dark ? { colorScheme: 'dark' } : {}), ...(args.storage ? { storageState: args.storage } : {}) });
   if (args.cookies.length) {
     const u = new URL(targets[0]);
     if (u.protocol.startsWith('http')) {
@@ -925,10 +961,12 @@ function inspect() {
   const axePath = args.a11y ? findAxe() : null;
   if (args.a11y && !axePath) console.log('(a11y skipped: install axe-core with `npm i -D axe-core` to enable the WCAG audit)\n');
   for (const url of targets) {
-    for (const [wi, width] of args.widths.entries()) {
+    for (const [wi, size] of args.widths.entries()) {
       const firstWidth = wi === 0;
+      const width = size.w || size, height = size.h || args.height;
+      const tag2 = `${size.h ? `${width}x${height}` : width}${args.dark ? '-dark' : ''}`;
       const page = await context.newPage();
-      await page.setViewportSize({ width, height: args.height });
+      await page.setViewportSize({ width, height });
       const doPerf = args.perf && firstWidth;
       if (doPerf) {
         await page.addInitScript(perfInit);
@@ -939,7 +977,14 @@ function inspect() {
           await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
         }
       }
-      const dialogs = [], errors = [];
+      const dialogs = [], errors = [], failedLoads = [];
+      let measuring = false; // messages caused by our own injected scripts don't count
+      page.on('console', (m) => {
+        if (m.type() !== 'error' || measuring) return;
+        const text = m.text().replace(/\s+/g, ' ').slice(0, 160);
+        if (/^Failed to load resource/.test(text)) failedLoads.push(`${text} ${(m.location() || {}).url || ''}`.trim());
+        else errors.push('console.error: ' + text);
+      });
       page.on('dialog', (d) => { dialogs.push(`${d.type()}: ${d.message()}`); d.dismiss().catch(() => {}); });
       page.on('pageerror', (e) => errors.push(String(e.message || e)));
       let status = null;
@@ -968,7 +1013,8 @@ function inspect() {
           if (quiet < 35 && wordsOnPage > 25) result.design.issues.push(`crowded first screen: only ${quiet}% quiet space (aim ≥ 40%) — fewer elements per screen, shorter text, bigger gaps between groups, fewer borders/colors`);
         }
       } catch (e) { /* screenshot-less environments: skip */ }
-      const shot = path.join(args.out, `${slug(url)}-${width}.png`);
+      measuring = true;
+      const shot = path.join(args.out, `${slug(url)}-${tag2}.png`);
       await page.screenshot({ path: shot, fullPage: args.fullPage }).catch(() => {});
       // Performance (first width only).
       let perf = null, perfIssues = [];
@@ -1010,20 +1056,21 @@ function inspect() {
           await page.evaluate(stressify);
           await page.waitForTimeout(250);
           const sr = await page.evaluate(inspect);
-          const sshot = path.join(args.out, `${slug(url)}-${width}-stress.png`);
+          const sshot = path.join(args.out, `${slug(url)}-${tag2}-stress.png`);
           await page.screenshot({ path: sshot, fullPage: args.fullPage }).catch(() => {});
           stress = { screenshot: sshot, overflowPx: sr.overflowPx, overflowing: sr.overflowing.slice(0, 8), overlaps: sr.overlaps.slice(0, 8), clipped: sr.clipped.slice(0, 8) };
         } catch (e) { errors.push('stress: ' + e.message.split('\n')[0]); }
       }
       const stressCount = stress ? (stress.overflowPx > 0 ? 1 : 0) + stress.overlaps.length + stress.clipped.length : 0;
 
-      const entry = { url, width, status, screenshot: shot, ...result, perf, perfIssues, a11y, stress, nativeDialogs: dialogs, pageErrors: errors };
+      const entry = { url, width, height, status, screenshot: shot, ...result, perf, perfIssues, a11y, stress, nativeDialogs: dialogs, pageErrors: errors, failedLoads };
+      const junkCount = (result.junkText || []).length + (result.brokenImages || []).length + ((result.maskedOverflow || []).length ? 1 : 0);
       const t = result.text || { longParagraphs: [], longButtons: [], longHeadings: [] };
       const overBudget = t.viewportBudget && t.firstViewportWords > t.viewportBudget;
       const textIssues = args.text ? (overBudget ? 1 : 0) + t.longParagraphs.length + t.longButtons.length + t.longHeadings.length + (t.longCardText || []).length : 0;
       const polishCount = (result.cramped || []).length + (result.squeezed || []).length + (result.unevenRows || []).length + (result.scrollers || []).reduce((n, o) => n + o.problems.length, 0)
         + (args.design && result.design ? result.design.issues.length : 0);
-      const count = (result.overflowPx > 0 ? 1 : 0) + result.overlaps.length + result.clipped.length + result.smallTargets.length + (result.misaligned || []).length + polishCount + textIssues + (result.numbers ? result.numbers.malformed.length : 0) + perfIssues.length + a11yIssues.length + stressCount + dialogs.length + errors.length;
+      const count = (result.overflowPx > 0 ? 1 : 0) + result.overlaps.length + result.clipped.length + result.smallTargets.length + (result.misaligned || []).length + polishCount + textIssues + (result.numbers ? result.numbers.malformed.length : 0) + perfIssues.length + a11yIssues.length + stressCount + dialogs.length + errors.length + junkCount;
       entry.issueCount = count;
       issues += count;
       report.push(entry);
@@ -1040,11 +1087,14 @@ function inspect() {
       await page.close();
 
       const flag = count ? '✗' : '✓';
-      console.log(`${flag} ${url} @ ${width}px${status && status >= 400 ? ` (HTTP ${status})` : ''}`);
+      console.log(`${flag} ${url} @ ${size.h ? `${width}x${height}` : `${width}px`}${args.dark ? ' dark' : ''}${status && status >= 400 ? ` (HTTP ${status})` : ''}`);
       if (result.overflowPx > 0) {
         console.log(`    horizontal overflow: +${result.overflowPx}px`);
         result.overflowing.slice(0, 8).forEach((o) => console.log(`      ↳ ${o.el}  [left ${o.left}, right ${o.right}]`));
       }
+      if ((result.maskedOverflow || []).length) console.log(`    overflow hidden on the page is hiding cut-off content: ${result.maskedOverflow.join(', ')} — fix the element, then remove overflow-x: hidden`);
+      (result.junkText || []).forEach((o) => console.log(`    junk text "${o.text}" in ${o.el} — show a fallback ("—", 0, "Tanpa nama") when the value is missing`));
+      (result.brokenImages || []).forEach((src) => console.log(`    broken image: ${src} — fix the path or show a same-ratio fallback`));
       result.overlaps.slice(0, 8).forEach((o) => console.log(`    overlap: ${o.a}  ⟷  ${o.b}  (${o.area}px²)`));
       result.clipped.slice(0, 8).forEach((o) => console.log(`    clipped text (${o.axis}): ${o.el}`));
       result.smallTargets.slice(0, 8).forEach((o) => console.log(`    small touch target ${o.w}×${o.h}: ${o.el}`));
@@ -1088,6 +1138,7 @@ function inspect() {
       }
       dialogs.forEach((d) => console.log(`    native dialog fired → ${d}`));
       errors.forEach((e) => console.log(`    page error: ${e}`));
+      failedLoads.slice(0, 4).forEach((e) => console.log(`    (info) ${e}`));
     }
   }
   await browser.close();

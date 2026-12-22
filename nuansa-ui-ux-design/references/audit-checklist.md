@@ -110,6 +110,11 @@ Do not report done until each is true or explicitly called out as unverified.
 - [ ] Buttons look the same on every page (`check_all.js` → "Buttons identical on every page").
 - [ ] `state_check.js` clean on every route: empty-form validation, modals, empty/error/slow data, hover + focus, no clickable `<div>`s, no vague labels.
 - [ ] Server-rendered pages: empty, error and no-results states checked by hand and screenshotted.
+- [ ] Offline and no-permission states exist; every failure gives a reason and a way out.
+- [ ] Every menu, dropdown and dialog opened by hand; Back, Esc and outside click close the top
+      layer first; reopening shows the right scroll position and panel.
+- [ ] Bad-data set tried (`states-and-edge-cases.md`), including 0, thousands of items, a
+      broken image and an empty file.
 - [ ] "Seen first" in `responsive_check.js` matches the page's purpose (title → key info → main action); quiet space ≥ 40%.
 - [ ] One icon set, 16/20/24px, one stroke width, no emoji as UI icons (`style_audit.py` icon libraries, `responsive_check.js` icon check).
 - [ ] `node <skill>/scripts/check_all.js --root . --since <baseline>` prints ALL CHECKS PASS (pages behind login checked with `--storage`).
@@ -125,6 +130,8 @@ Do not report done until each is true or explicitly called out as unverified.
 - [ ] 768px: layout adapts sensibly (not just a stretched mobile or squeezed desktop).
 - [ ] 1024px: desktop structure with fewer columns and a compact sidebar; nothing squeezed.
 - [ ] 1280px & 1440px: content not over-stretched; max-width respected.
+- [ ] `--matrix` clean: 320, 360, 390, 768, 1024, 1366, 1920 and 844×390.
+- [ ] Light and dark both readable, including always-dark surfaces (`--dark` screenshots).
 - [ ] No overlapping or clipped elements at any width.
 - [ ] Visual fundamentals clean in `responsive_check.js` (fonts, sizes, weights, 4px spacing, 60-30-10, competing primaries, heading order) — or each exception explained.
 - [ ] No cramped controls: every button/chip label has breathing room and stays on one line;

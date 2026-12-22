@@ -90,6 +90,13 @@ project) atau `.claude/skills/` di project Anda. Lalu cukup minta, misalnya:
 
 > Rapikan tampilan admin panel ini biar modern dan minimalis, responsive, dan ganti semua alert() jadi modal.
 
+Contoh perintah lengkap (isi bagian dalam kurung):
+
+> Periksa dan rapikan tampilan web saya sampai nyaman di HP, tablet, dan desktop. Jangan ubah
+> fungsi yang sudah jalan. Web: [jenis web]. Teknologi: [React / Vue / HTML]. Gaya: [mis. hitam
+> putih, minimalis]. Pengguna utama: [mis. HP Android]. Di akhir, laporkan yang diperbaiki,
+> ukuran layar yang diuji, dan yang belum diuji.
+
 **Claude.ai:** upload file `.skill` hasil packaging di Settings → Capabilities → Skills.
 
 Skill otomatis aktif untuk permintaan seperti "redesign", "rapikan tampilan", "biar tidak
@@ -172,6 +179,11 @@ web bisa diganti".
   bertabrakan, dan pinggir yang meleset 1–6px dari garis tepi. Dicek di 3 tinggi HP, jadi celah yang makin lebar
   di HP tinggi ikut ketahuan, lalu disimpan screenshot dengan tanda merah di setiap masalah. Ikut berjalan di
   `check_all.js` (lewati dengan `--no-composition`).
+- **Sapuan layar dan tema gelap**: `check_all.js --matrix --dark` mengecek 320, 360, 390, 768, 1024,
+  1366, 1920 px dan HP miring 844×390, lalu sekali lagi dalam mode gelap.
+- **Data jelek dan keadaan sulit**: teks "null/undefined/NaN", gambar rusak, `console.error`, `overflow: hidden`
+  yang menyembunyikan luberan, tombol utama dialog yang tak terjangkau (layar 320px, HP miring, judul 200 huruf),
+  offline, izin ditolak (403), dan tombol "Coba lagi" yang hilang.
 - **Opsional di cek akhir**: `check_all.js --devices --pwa` menambahkan cek HP/tablet dan PWA. Tanpa flag ini,
   `check_all.js` berjalan persis seperti sebelumnya (kalau ada manifest, hanya muncul info).
 
@@ -186,6 +198,7 @@ node   nuansa-ui-ux-design/scripts/composition_check.js --url http://localhost:8
 node   nuansa-ui-ux-design/scripts/device_check.js --url http://localhost:8000 --paths / /pesanan --devices tablets
 node   nuansa-ui-ux-design/scripts/pwa_check.js --url http://localhost:8000 --paths / /pesanan --root public
 node   nuansa-ui-ux-design/scripts/check_all.js --root . --url http://localhost:8000 --devices --pwa
+node   nuansa-ui-ux-design/scripts/check_all.js --root . --url http://localhost:8000 --matrix --dark
 node   nuansa-ui-ux-design/scripts/before_after.js --before ui-before --after ui-after --out ui-report
 python nuansa-ui-ux-design/scripts/make_styleguide.py --tokens css/tokens.css --css css/components.css --out styleguide.html
 ```

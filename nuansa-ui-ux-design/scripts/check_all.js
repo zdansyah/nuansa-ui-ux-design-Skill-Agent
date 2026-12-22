@@ -18,6 +18,9 @@
  *   --paths <p...>       Check only these routes instead of every static route found.
  *   --widths <list>      Default 375,768,1280 (phone, tablet, laptop). --full uses 375,768,1024,1280,1440 + a11y + perf.
  *   --full               All widths, accessibility (axe) and performance.
+ *   --matrix             Responsive pass at 320,360,390,768,1024,1366,1920 and 844x390 (overrides
+ *                        --widths). Use it for the final check.
+ *   --dark               Add a second responsive pass in the dark color scheme.
  *   --stress             Add the stress pass (long text, big numbers).
  *   --no-states          Skip state_check.js (forms, modals, data states, hover/focus).
  *   --no-composition     Skip composition_check.js (balanced gaps, bottom stack, edges).
@@ -62,6 +65,8 @@ function parseArgs(argv) {
     else if (k === '--since') a.since = next();
     else if (k === '--widths') a.widths = next();
     else if (k === '--full') a.full = true;
+    else if (k === '--matrix') a.matrix = true;
+    else if (k === '--dark') a.dark = true;
     else if (k === '--stress') a.stress = true;
     else if (k === '--no-states') a.noStates = true;
     else if (k === '--no-composition') a.noComposition = true;
@@ -198,7 +203,7 @@ function lastLine(out, re) {
   }
 
   const rcArgs = (list, sub, storage) => [path.join(HERE, 'responsive_check.js'), '--url', base, '--paths', ...list, '--out', path.join(out, sub),
-    '--widths', args.full ? '375,768,1024,1280,1440' : args.widths, ...(args.full ? [] : ['--no-a11y', '--no-perf']), ...(args.stress ? ['--stress'] : []),
+    ...(args.matrix ? ['--matrix'] : ['--widths', args.full ? '375,768,1024,1280,1440' : args.widths]), ...(args.full ? [] : ['--no-a11y', '--no-perf']), ...(args.stress ? ['--stress'] : []),
     ...(storage ? ['--storage', storage] : [])];
   const reports = [];
   if (!base) {
@@ -213,6 +218,12 @@ function lastLine(out, re) {
       add(`Responsive + design (${label}, ${list.length} route${list.length > 1 ? 's' : ''})`, r.code === 0 ? 'PASS' : 'FAIL', lastLine(r.out, /issue\(s\) found|No issues found/).replace(/ — screenshots.*/, ''));
       const rep = path.join(out, key, 'report.json');
       if (fs.existsSync(rep)) reports.push(...JSON.parse(fs.readFileSync(rep, 'utf8')));
+      if (args.dark) {
+        const dk = await runAsync(process.execPath, [...rcArgs(list, `${key}-dark`, storage), '--dark', '--no-perf']);
+        const dkLines = dk.out.split('\n').filter((l) => /^✗|^\s{4}(?!\(info\))\S/.test(l)).slice(0, 40);
+        if (dkLines.length) console.log(dkLines.join('\n'));
+        add(`Dark theme (${label})`, dk.code === 0 ? 'PASS' : 'FAIL', lastLine(dk.out, /issue\(s\) found|No issues found/).replace(/ — screenshots.*/, '') + ' — look at the -dark screenshots');
+      }
       if (!args.noStates) {
         const st = await runAsync(process.execPath, [path.join(HERE, 'state_check.js'), '--url', base, '--paths', ...list, '--out', path.join(out, `states-${key}`), ...(storage ? ['--storage', storage] : [])]);
         const stLines = st.out.split('\n').filter((l) => /^✗|^\s{4}(?!\(info\))\S/.test(l)).slice(0, 40);

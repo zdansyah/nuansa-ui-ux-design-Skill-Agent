@@ -96,6 +96,19 @@ Keep across tiers: **reading order** (title → key value → action), the **lef
 (16px phones, 24–32px tablets), and every feature. Nothing is removed on mobile; it moves
 behind a menu, sheet, "More" or a scroller.
 
+## Screen sweep before calling it done
+
+Build for 360px, then squeeze to 320px, then go up to tablet and desktop. Final check:
+`--matrix` = 320, 360, 390, 768, 1024, 1366, 1920 and a phone on its side (844×390).
+
+- **Sideways phone** is short, not wide: it needs its own arrangement (two columns, compact
+  bars), not the tablet layout.
+- **Floating layers** (bottom bar, FAB, toast, side panel, cookie bar) never cover each other
+  or the last row of content: give them one stacking order and reserve their space
+  (`composition.md`).
+- **iPhone safe areas:** `env(safe-area-inset-*)` on fixed bars; `dvh`, not only `vh`.
+- Then open every screenshot. A passing script does not mean a tidy screen.
+
 ## Overflow: causes and fixes
 
 `responsive_check.js` prints the outermost element causing `horizontal overflow`. Match it:
@@ -195,6 +208,7 @@ this file covers the squeezed-desktop side. Both apply:
 - [ ] `responsive_check.js` (default widths 375, 768, 1024, 1280, 1440) reports no
       `horizontal overflow` and no `forced desktop layout` on any page.
 - [ ] `--stress` holds: long names, big numbers and long words wrap or truncate cleanly.
+- [ ] `--matrix` is clean, including 320px and 844×390.
 - [ ] Looked at every screenshot, especially **768 and 1024**: each tier has its own
       arrangement, not a stretched phone or squeezed desktop.
 - [ ] Phone: one column of text, nav in a drawer/bottom bar, actions reachable, no text

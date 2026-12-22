@@ -11,8 +11,10 @@ in all of them.
 - Page/data states
 - Content edge cases
 - How each component should cope
+- Layers: Back, Esc, outside click, reopening
 - Optimistic UI, undo and feedback timing
 - Offline & slow network
+- Bad-data test set
 - Verify with the stress test
 
 ---
@@ -37,9 +39,13 @@ of the checklist:
 | Form success | toast or inline confirmation, then the next sensible step | manual |
 | Loading | skeleton shaped like the final layout; no blank page, no layout jump | `state_check.js` (slow API) for JSON pages |
 | Empty data | a short message + the first action ("Belum ada pesanan. Buat pesanan") | `state_check.js` (empty API) for JSON pages |
-| Error | short message + "Coba lagi"; the rest of the page still works | `state_check.js` (API 500) for JSON pages |
+| Error | the reason in plain words + "Coba lagi"; the rest of the page still works | `state_check.js` (API 500) for JSON pages |
+| Offline | says the connection is lost + "Coba lagi"; what was loaded stays | `state_check.js` (connection lost) for JSON pages |
+| No permission | says there is no access and who to ask; no useless "Coba lagi" | `state_check.js` (API 403) for JSON pages |
 | No results for a filter/search | "Tidak ada hasil untuk 'xyz'" + clear filter | manual |
 | Modal / drawer / sheet | opens, fits 375px (scrolls inside), has a title, focus moves in, Esc closes, focus returns | `state_check.js` (screenshots at 375px) |
+| Dialog on a small or sideways phone | main button reachable at 320×568 and 844×390, also with a 200-character title | `state_check.js` |
+| Missing values / broken files | never "null", "undefined", "NaN" or a broken image on screen | `responsive_check.js` |
 | Notifications | success/error toasts for save, delete, send; undo where possible | `state_check.js` checks a toast system exists; trigger each action by hand |
 | Long content / big numbers | wraps or truncates, no overflow | `responsive_check.js --stress` |
 
@@ -125,6 +131,19 @@ Design and test with:
 .user-content { overflow-wrap: anywhere; }
 ```
 
+## Layers: Back, Esc, outside click, reopening
+
+Menus, sheets, dialogs and photo viewers stack. Closing always takes the **top** layer only.
+
+- **Esc, outside click and the Back button** (Android Back, browser Back) close the top layer
+  before anything else; Back must not leave the page while a layer is open. In a SPA, push a
+  history entry when a layer opens and close it on `popstate` (or use router state).
+- Outside click does not discard typed input: keep the dialog, or ask first.
+- **Close, then reopen:** the page behind keeps its scroll position; lists and panels keep the
+  selection, filter and tab; a form or panel meant to start fresh does start fresh (no old
+  errors, no stale spinner, scrolled to its top).
+- Open every menu, dropdown and dialog by hand once: bugs hide there more than on the page.
+
 ## Optimistic UI, undo and feedback timing
 
 - < 100ms: feels instant, no indicator needed.
@@ -146,13 +165,29 @@ Design and test with:
 - Installable apps: offline page, offline banner, cached data marked as old and the update
   prompt are in `pwa.md` (templates in `assets/pwa/`, checked by `pwa_check.js`).
 
+## Bad-data test set
+
+Put these through every list, card, title, table cell, toast and dialog:
+
+| Input | Watch for |
+|---|---|
+| 200-character name without spaces | sideways scroll, buttons pushed out of a dialog |
+| emoji (👨‍👩‍👧‍👦, flags) and Japanese text | clipped glyphs, cut in the middle of a character |
+| quotes and `# % & ?` | broken URLs, file names, HTML shown as markup |
+| `0` | treated as "empty" (`value || '-'` hides a real zero: use `??`) |
+| empty list, thousands of items | blank box; frozen page without pagination or virtualization |
+| broken image, empty (0-byte) file | broken icon, endless spinner, upload accepted silently |
+
+`--stress` injects the long, emoji, Japanese and symbol strings. Zero, huge lists, broken
+and empty files need real test data: add them by hand.
+
 ## Verify with the stress test
 
 ```bash
 node <skill>/scripts/responsive_check.js --url http://localhost:8000 --paths / /produk /admin/pesanan --stress
 ```
-The stress pass doubles every text, injects long unbroken words and `9.999.999.999`
-numbers, fills inputs with long values, then reports overflow, overlaps and clipped text
+The stress pass doubles every text, injects long unbroken words, a 200-character string,
+emoji, Japanese text, quotes and symbols, and `9.999.999.999` numbers, fills inputs with long values, then reports overflow, overlaps and clipped text
 and saves `*-stress.png` screenshots. Fix with the rules above until the layout holds.
 Also manually open each list with 0 items and with an error (stop the API, or use a
 query that returns nothing).

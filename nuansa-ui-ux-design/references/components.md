@@ -332,6 +332,18 @@ Sizes: `sm` 400px (confirm), `md` 560px (forms), `lg` 800px (details). On ≤ 64
 modal is full-width with margin `var(--space-4)` (or a bottom sheet) and its body scrolls
 (`max-height: calc(100dvh - 2rem)`), so tall content never gets cut off.
 
+Long content and short screens:
+
+- Header, scrolling body, footer (`display: flex; flex-direction: column` on the panel,
+  `min-height: 0; overflow: auto` on the body). Only the body scrolls, so the main button is
+  always reachable.
+- Clamp the title to 1–3 lines with `overflow-wrap: anywhere`, so a long file name can't push
+  the buttons off the screen; show the full name in the body if it matters.
+- Phone on its side (about 390px tall): use the width, e.g. two columns (preview left,
+  fields and actions right), and shrink header padding.
+- On narrow screens a labeled toolbar button may become icon-only: keep `aria-label`, and
+  give pointer users `data-tooltip` (or `title` + `UI.upgradeTooltips()`, `native-ui.md`).
+
 ## Toast
 
 Short, non-blocking feedback after an action. Top-right on desktop, top-center (full
