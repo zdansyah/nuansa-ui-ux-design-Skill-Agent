@@ -183,8 +183,8 @@ form field or break a submit handler.
    `responsive_check.js`, `state_check.js` and `composition_check.js` on every static route (logged out for
    auth/public/error, logged in for dashboard/settings), the cross-page button comparison
    and a style summary, then prints PASS/FAIL. `state_check.js` submits forms empty (never
-   for real), opens every modal at 375px, fakes empty/failed/slow data for pages that load
-   JSON, and checks hover and keyboard focus on every control; non-GET requests are blocked. Plain HTML is served automatically; other stacks need the app running.
+   for real), opens modals and menus at 375px, fakes empty/failed/slow data and 1 or 2,000
+   items for pages that load JSON, and checks hover and keyboard focus on every control; non-GET requests are blocked. Plain HTML is served automatically; other stacks need the app running.
    Pages behind login: `NUANSA_USER=… NUANSA_PASSWORD=… node <skill>/scripts/login_state.js
    --url <login-page>` with a test account from the user (keep `.auth/` out of git).
    Dynamic routes: re-run with `--paths` and real ids. Use `--full` before the final report
@@ -277,7 +277,7 @@ bottom stack, near-miss edges at 3 phone heights, tablet, desktop; annotated scr
 
 **06 Audit & quality gate** — `audit-checklist.md` · `check_all.js` (every check, one
 PASS/FAIL) · `find_pages.py` (page inventory → `REDESIGN-CHECKLIST.md`, `--verify`) ·
-`state_check.js` (empty form submit, modals, empty/error/slow data, hover/focus, vague
+`state_check.js` (empty form submit, modals, menus, empty/error/slow/huge data, hover/focus, vague
 labels) · `login_state.js` (session for pages behind login) · `find_native_dialogs.py` ·
 `style_audit.py` · `before_after.js` (client report)
 

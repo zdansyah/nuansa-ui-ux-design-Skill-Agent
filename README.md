@@ -184,6 +184,9 @@ web bisa diganti".
 - **Data jelek dan keadaan sulit**: teks "null/undefined/NaN", gambar rusak, `console.error`, `overflow: hidden`
   yang menyembunyikan luberan, tombol utama dialog yang tak terjangkau (layar 320px, HP miring, judul 200 huruf),
   offline, izin ditolak (403), dan tombol "Coba lagi" yang hilang.
+- **Menu, daftar panjang, dan buka-tutup**: `state_check.js` membuka setiap menu dropdown di layar HP (keluar layar?
+  terpotong? tertutup dengan Esc dan ketukan di luar?), mencoba data 1 item dan 2.000 item (rusak? macet? dirender
+  semua sekaligus?), dan memastikan posisi scroll benar setelah dialog ditutup lalu dibuka lagi.
 - **Opsional di cek akhir**: `check_all.js --devices --pwa` menambahkan cek HP/tablet dan PWA. Tanpa flag ini,
   `check_all.js` berjalan persis seperti sebelumnya (kalau ada manifest, hanya muncul info).
 

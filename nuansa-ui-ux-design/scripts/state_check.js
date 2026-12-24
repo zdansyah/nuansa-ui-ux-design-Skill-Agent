@@ -20,7 +20,7 @@
  * Safe by design: every non-GET request (POST/PUT/PATCH/DELETE) is blocked, native
  * alert/confirm/prompt are auto-dismissed and reported, forms are never really submitted
  * (validation is triggered with checkValidity() and a synthetic submit event), and only
- * triggers that open dialogs are clicked.
+ * triggers that open dialogs or menus are clicked.
  *
  * Per page it reports:
  *   - interaction feedback: buttons/links with no visible hover change; controls with no
@@ -33,9 +33,13 @@
  *     closes with Esc, returns focus to the trigger; screenshot of each modal
  *   - modals under stress: main button reachable at 375x780, 320x568 and 844x390 (phone on
  *     its side), also with a 200-character title; does Back close the dialog? (info)
+ *   - closing and reopening: the page keeps its scroll position, the dialog starts at its top
+ *   - menus and dropdowns at 375px: inside the screen, first and last item reachable (not cut off
+ *     by a parent), closed by Esc and by a tap outside; screenshot of each
  *   - data states (pages that load JSON with fetch/XHR): empty data → empty state shown?
  *     API error or lost connection → message and a retry button? 403 → says "no access"?
- *     slow API → loading indicator shown? (screenshots)
+ *     slow API → loading indicator shown? 1 item and 2,000 items → no crash, no freeze, not
+ *     everything rendered at once? (screenshots; APIs that already page are not inflated)
  *     Server-rendered pages are listed so their empty/error states are checked by hand.
  *   - feedback system: is there a toast/notification mechanism for action results?
  * Exit code 1 when any issue is found.
@@ -71,6 +75,7 @@ function parseArgs(argv) {
 }
 
 const TRIGGERS = '[data-bs-toggle=modal], [data-toggle=modal], [aria-haspopup=dialog], [data-modal-target], [data-modal], [data-dialog-open], [onclick*="odal"], [onclick*="ialog"], [onclick*="showModal"], [aria-controls]';
+const MENU_TRIGGERS = '[aria-haspopup=menu], [aria-haspopup=true], [aria-haspopup=listbox], [data-bs-toggle=dropdown], [data-toggle=dropdown]';
 
 const slug = (u) => (u.replace(/^[a-z]+:\/\/[^/]*/i, '').split('/').filter(Boolean).slice(-2).join('-').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home').slice(0, 60);
 
@@ -140,6 +145,30 @@ function pageHelpers() {
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       const ok = r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= document.documentElement.clientWidth + 1 && !!hit && (b === hit || b.contains(hit));
       scrolled.forEach(([p, top]) => { p.scrollTop = top; });
+      return ok;
+    },
+    menuTriggers(sel) {
+      // links to a real page would navigate away
+      return [...document.querySelectorAll(sel)].filter((el) => __sc.visible(el) && !el.disabled && !el.matches('input, select, a[href]:not([href^="#"])'));
+    },
+    // The menu that appeared since __scMenusBefore was recorded.
+    openMenu(trigger) {
+      const own = trigger && document.getElementById(trigger.getAttribute('aria-controls') || '');
+      if (own && __sc.visible(own)) return own;
+      const now = __sc.menus().filter((el) => !window.__scMenusBefore.has(el));
+      return now.find((el) => el.matches('[role=menu], [role=listbox]')) || now[0] || null;
+    },
+    menus() {
+      return [...document.querySelectorAll('[role=menu], [role=listbox], [class*="menu"], [class*="dropdown"], [class*="popover"]')].filter(__sc.visible);
+    },
+    // Reachable by scrolling the menu, or the page when the menu scrolls along with it.
+    menuItemReachable(menu, item) {
+      if (__sc.reachable(item)) return true;
+      if ([document.documentElement, document.body].some((e) => /hidden|clip/.test(getComputedStyle(e).overflowY))) return false;
+      const y = window.scrollY, r = item.getBoundingClientRect();
+      window.scrollTo({ top: y + r.top - innerHeight / 2, behavior: 'instant' });
+      const ok = !__sc.visible(menu) || __sc.reachable(item); // some menus close on scroll: not our finding
+      window.scrollTo({ top: y, behavior: 'instant' });
       return ok;
     },
     controls() {
@@ -330,7 +359,7 @@ function pageHelpers() {
         }, ti);
         if (!label || seen.has(label)) continue;
         seen.add(label);
-        await m.page.evaluate((ti) => { window.__scTriggers[ti].focus(); window.__scTriggers[ti].click(); }, ti); // focus first, as a real tap or Enter does
+        await m.page.evaluate((ti) => { window.__scTriggers[ti].focus(); window.__scY = window.scrollY; window.__scTriggers[ti].click(); }, ti); // focus first, as a real tap or Enter does
         await m.page.waitForTimeout(450);
         const st = await m.page.evaluate((ti) => {
           const cands = [...document.querySelectorAll('dialog, [role=dialog], [aria-modal=true], .modal, [class*="modal"], [class*="drawer"], [class*="sheet"], [id*="modal" i], [id*="dialog" i]')]
@@ -358,9 +387,10 @@ function pageHelpers() {
         await m.page.waitForTimeout(400);
         const after = await m.page.evaluate((ti) => {
           const still = [...document.querySelectorAll('dialog, [role=dialog], [aria-modal=true], .modal, [class*="modal"], [class*="drawer"], [class*="sheet"], [id*="modal" i], [id*="dialog" i]')].filter((el) => __sc.visible(el) && !window.__scVisibleBefore.has(el));
-          return { closed: still.length === 0, focusBack: document.activeElement === window.__scTriggers[ti] };
+          return { closed: still.length === 0, focusBack: document.activeElement === window.__scTriggers[ti], jump: Math.round(window.scrollY - window.__scY) };
         }, ti);
         if (!after.closed) probs.push("doesn't close with Esc");
+        else if (Math.abs(after.jump) > 4) probs.push(`the page behind jumps ${after.jump}px after closing (restore the scroll position when the scroll lock ends)`);
         if (st.hasForm) {
           // re-open and submit its form empty (never really submitted)
           const before = m.dialogs.length;
@@ -411,6 +441,26 @@ function pageHelpers() {
             if (!r.before) probs.push(`main button ${r.b} can't be reached at ${w}x${h} (keep header and footer fixed, scroll only the body)`);
             else if (!r.after) probs.push(`a 200-character title pushes the dialog apart at ${w}x${h} (clamp the title to 1–3 lines, overflow-wrap: anywhere)`);
           }
+          // Still at 844x390, where most dialogs scroll: scroll down, close, open again.
+          const scrolled = await m.page.evaluate(() => {
+            const d = __sc.openDialog();
+            const box = d && [d, ...d.querySelectorAll('*')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 20 && !e.matches('textarea'));
+            if (!box) return false;
+            window.__scBox = box; box.scrollTop = box.scrollHeight;
+            return true;
+          }).catch(() => false);
+          if (scrolled) {
+            await m.page.keyboard.press('Escape');
+            await m.page.waitForTimeout(400);
+            const top = await m.page.evaluate(async ({ label, sel }) => {
+              if (__sc.openDialog()) return 0; // Esc didn't close it: reported above
+              const el = [...document.querySelectorAll(sel)].find((e) => __sc.visible(e) && __sc.describe(e) === label);
+              if (el) el.click();
+              await new Promise((r) => setTimeout(r, 400));
+              return window.__scBox.isConnected && __sc.visible(window.__scBox) ? Math.round(window.__scBox.scrollTop) : 0;
+            }, { label, sel: TRIGGERS }).catch(() => 0);
+            if (top > 4) probs.push('reopens scrolled down where it was left, so its top is hidden (set scrollTop = 0 when it opens)');
+          }
           await m.page.setViewportSize({ width: 375, height: 780 });
           await m.page.waitForTimeout(200);
           const open = await m.page.evaluate(() => { const d = __sc.openDialog(); return d ? (d.matches('dialog:modal') ? 'native' : 'custom') : ''; }).catch(() => '');
@@ -425,6 +475,63 @@ function pageHelpers() {
       if (triggerCount > args.maxModals) info.push(`${triggerCount} dialog triggers — checked the first ${args.maxModals} (--max-modals)`);
       await m.ctx.close();
     } catch (e) { info.push('modal check skipped: ' + e.message.split('\n')[0]); }
+
+    // ---- 6b. menus and dropdowns at 375px
+    try {
+      const m = await newPage(375, 780);
+      const load = () => m.page.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => m.page.goto(url, { waitUntil: 'load' }));
+      const click = (label) => m.page.evaluate(({ sel, label }) => {
+        const el = __sc.menuTriggers(sel).find((e) => __sc.describe(e) === label);
+        if (!el) return false;
+        window.__scMenu = el; window.__scMenusBefore = new Set(__sc.menus());
+        el.scrollIntoView({ block: 'center' }); el.focus(); el.click();
+        return true;
+      }, { sel: MENU_TRIGGERS, label });
+      const isOpen = () => m.page.evaluate(() => !!__sc.openMenu(window.__scMenu));
+      await load();
+      const labels = [...new Set(await m.page.evaluate((sel) => __sc.menuTriggers(sel).map(__sc.describe), MENU_TRIGGERS))];
+      for (const [mi, label] of labels.slice(0, args.maxModals).entries()) {
+        if (mi) await load();
+        if (!(await click(label))) continue;
+        await m.page.waitForTimeout(350);
+        const r = await m.page.evaluate(() => {
+          const menu = __sc.openMenu(window.__scMenu);
+          if (!menu) return null;
+          const b = menu.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+          const items = [...menu.querySelectorAll('a[href], button, [role^=menuitem], [role=option], input')].filter(__sc.visible);
+          const ends = items.length ? [...new Set([items[0], items[items.length - 1]])] : [];
+          return { side: b.left < -1 ? Math.round(-b.left) : b.right > vw + 1 ? Math.round(b.right - vw) : 0, lost: ends.filter((i) => !__sc.menuItemReachable(menu, i)).map(__sc.describe) };
+        });
+        if (!r) { info.push(`menu trigger ${label} didn't open a visible menu — open it by hand`); continue; }
+        const shot = path.join(args.out, `${name}-menu${mi + 1}-375.png`);
+        await m.page.screenshot({ path: shot }).catch(() => {});
+        shots.push(shot);
+        const probs = [];
+        if (r.side) probs.push(`runs ${r.side}px off a 375px screen (align or flip it to the screen edge)`);
+        else if (r.lost.length) probs.push(`item ${r.lost.join(', ')} can't be reached (cut off by a parent's overflow, covered, or below the screen: give the menu a max-height with scroll)`);
+        await m.page.keyboard.press('Escape');
+        await m.page.waitForTimeout(300);
+        if (await isOpen()) probs.push("doesn't close with Esc");
+        else { await click(label); await m.page.waitForTimeout(350); }
+        const spot = await m.page.evaluate(() => {
+          const menu = __sc.openMenu(window.__scMenu);
+          if (!menu) return null;
+          for (let y = innerHeight - 8; y > 0; y -= 24) for (let x = 8; x < innerWidth; x += 24) {
+            const e = document.elementFromPoint(x, y);
+            if (e && !menu.contains(e) && !window.__scMenu.contains(e) && !e.closest('a, button, input, select, textarea, label, summary, [role], [onclick], [tabindex]')) return { x, y };
+          }
+          return null;
+        });
+        if (spot) {
+          await m.page.mouse.click(spot.x, spot.y);
+          await m.page.waitForTimeout(300);
+          if (await isOpen()) probs.push("doesn't close when tapping outside");
+        }
+        if (probs.length) issues.push(`menu from ${label}: ${probs.join('; ')}`);
+      }
+      if (labels.length > args.maxModals) info.push(`${labels.length} menu triggers — checked the first ${args.maxModals} (--max-modals)`);
+      await m.ctx.close();
+    } catch (e) { info.push('menu check skipped: ' + e.message.split('\n')[0]); }
 
     // ---- 7. data states: empty / error / slow (pages that load JSON)
     if (dataReqs.size) {
@@ -468,6 +575,65 @@ function pageHelpers() {
         normal = await base.page.evaluate(() => document.body.innerText.split('\n').map((l) => l.trim()).filter(Boolean));
       } catch (e) { /* fall back to matching all text */ }
       await base.ctx.close();
+      // One item and 2,000 items: the longest list in each response is cut or repeated.
+      let paged = false;
+      const resize = (n) => async (route) => {
+        if (!isData(route.request())) return route.continue();
+        try {
+          const res = await route.fetch(), j = await res.json();
+          let best = null; // { set, list }
+          (function walk(v, set) {
+            if (Array.isArray(v)) { if (v.length && typeof v[0] === 'object' && (!best || v.length > best.list.length)) best = { list: v, set }; }
+            else if (v && typeof v === 'object') for (const k of Object.keys(v)) walk(v[k], (x) => { v[k] = x; });
+          })(j, null);
+          if (!best) return route.fulfill({ response: res });
+          if (n > 1 && (/[?&](page|per_page|limit|offset|cursor|take|size|skip)=/i.test(route.request().url()) || [j, j.meta, j.links, j.pagination, j.data].some((o) => o && !Array.isArray(o) && Object.keys(o).some((k) => /^(next|next_?page(_?url)?|next_?cursor|last_?page|total_?pages|has_?more|has_?next_?page)$/i.test(k))))) {
+            paged = true;
+            return route.fulfill({ response: res });
+          }
+          const list = n === 1 ? best.list.slice(0, 1) : Array.from({ length: n }, (_, i) => {
+            const it = { ...best.list[i % best.list.length] };
+            if ('id' in it && i >= best.list.length) it.id = typeof it.id === 'number' ? 1e6 + i : `${it.id}-${i}`;
+            return it;
+          });
+          const out = best.set ? (best.set(list), j) : list;
+          return route.fulfill({ response: res, json: out });
+        } catch (e) { return route.continue().catch(() => {}); }
+      };
+      const sizes = {};
+      for (const [kind, n] of [['normal', 0], ['single', 1], ['many', 2000]]) {
+        const v = await newPage(1280, 900, n ? resize(n) : null);
+        const errs = [];
+        v.page.on('pageerror', (e) => errs.push(String(e.message || e).slice(0, 100)));
+        await v.page.addInitScript(() => {
+          window.__scBlock = 0;
+          try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { window.__scBlock = Math.max(window.__scBlock, e.duration); })).observe({ type: 'longtask', buffered: true }); } catch (e) { /* ignore */ }
+        });
+        try {
+          await v.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+          await v.page.waitForTimeout(1500);
+          sizes[kind] = { errs, ...(await v.page.evaluate(() => ({ block: Math.round(window.__scBlock), screens: Math.round(document.documentElement.scrollHeight / innerHeight) }))) };
+          if (n && !(kind === 'many' && paged)) {
+            const shot = path.join(args.out, `${name}-${kind}.png`);
+            await v.page.screenshot({ path: shot }).catch(() => {});
+            shots.push(shot);
+          }
+        } catch (e) { info.push(`${kind} items skipped: ${e.message.split('\n')[0]}`); }
+        await v.ctx.close();
+      }
+      const usual = sizes.normal || { errs: [], block: 0, screens: 1 };
+      for (const kind of ['single', 'many']) {
+        const z = sizes[kind];
+        if (!z) continue;
+        const what = kind === 'single' ? '1 item' : '2,000 items';
+        const fresh = z.errs.filter((e) => !usual.errs.includes(e));
+        if (fresh.length) issues.push(`${kind} state: the page breaks with ${what}: ${fresh[0]}`);
+        if (kind === 'many' && !paged) {
+          if (z.block > 1000 && z.block > usual.block * 3) issues.push(`many state: the page freezes for ${(z.block / 1000).toFixed(1)}s with 2,000 items — page or virtualize the list`);
+          if (z.screens > 30 && z.screens > usual.screens * 3) issues.push(`many state: all 2,000 items are rendered at once (${z.screens} screens of scrolling) — add pagination, "Muat lagi" or a virtualized list, and show the total`);
+        }
+      }
+      if (paged) info.push('the API already pages its data: 2,000 items not simulated');
       for (const [kind, fn, textRe, sel, msg] of variants) {
         const v = await newPage(1280, 900, fn);
         try {

@@ -42,9 +42,12 @@ of the checklist:
 | Error | the reason in plain words + "Coba lagi"; the rest of the page still works | `state_check.js` (API 500) for JSON pages |
 | Offline | says the connection is lost + "Coba lagi"; what was loaded stays | `state_check.js` (connection lost) for JSON pages |
 | No permission | says there is no access and who to ask; no useless "Coba lagi" | `state_check.js` (API 403) for JSON pages |
+| One item / thousands of items | one item keeps a balanced layout; long lists are paged, "Muat lagi" or virtualized, with the total shown | `state_check.js` (1 and 2,000 items) for JSON pages; look at the `-single` and `-many` screenshots |
 | No results for a filter/search | "Tidak ada hasil untuk 'xyz'" + clear filter | manual |
 | Modal / drawer / sheet | opens, fits 375px (scrolls inside), has a title, focus moves in, Esc closes, focus returns | `state_check.js` (screenshots at 375px) |
 | Dialog on a small or sideways phone | main button reachable at 320×568 and 844×390, also with a 200-character title | `state_check.js` |
+| Menu / dropdown | inside a 375px screen, every item reachable, closes with Esc and a tap outside | `state_check.js` (screenshot of each) |
+| Close and reopen | the page behind doesn't jump; the dialog starts at its top | `state_check.js` |
 | Missing values / broken files | never "null", "undefined", "NaN" or a broken image on screen | `responsive_check.js` |
 | Notifications | success/error toasts for save, delete, send; undo where possible | `state_check.js` checks a toast system exists; trigger each action by hand |
 | Long content / big numbers | wraps or truncates, no overflow | `responsive_check.js --stress` |
@@ -143,6 +146,11 @@ Menus, sheets, dialogs and photo viewers stack. Closing always takes the **top**
 - **Close, then reopen:** the page behind keeps its scroll position; lists and panels keep the
   selection, filter and tab; a form or panel meant to start fresh does start fresh (no old
   errors, no stale spinner, scrolled to its top).
+- Two traps: a scroll lock with `body { position: fixed }` sends the page to the top on close
+  (save `scrollY`, restore it), and a native `<dialog>` that stays in the DOM reopens scrolled
+  where it was left (`scrollTop = 0` on open).
+- Dropdowns inside a card or table with `overflow: hidden/auto` get cut off: render them in the
+  top layer (`popover`, `<dialog>`, portal), flip them to the free side, cap the height.
 - Open every menu, dropdown and dialog by hand once: bugs hide there more than on the page.
 
 ## Optimistic UI, undo and feedback timing
@@ -179,8 +187,8 @@ Put these through every list, card, title, table cell, toast and dialog:
 | empty list, thousands of items | blank box; frozen page without pagination or virtualization |
 | broken image, empty (0-byte) file | broken icon, endless spinner, upload accepted silently |
 
-`--stress` injects the long, emoji, Japanese and symbol strings. Zero, huge lists, broken
-and empty files need real test data: add them by hand.
+`--stress` injects the long, emoji, Japanese and symbol strings. `state_check.js` tries 1 and
+2,000 items. Zero, broken and empty files need real test data: add them by hand.
 
 ## Verify with the stress test
 
